@@ -47,6 +47,7 @@ entry here + `STATUS.md` + `CHANGELOG.md` and approval if it alters a core decis
 | D-0108 | Project licensed **Apache-2.0** (provisional) for DevOS's own code/docs | User chose open source so others can build/upgrade; Apache-2.0 adds a patent grant + is contributor-friendly. Distributed **images** still carry upstream licenses; full §7.1 review and `DevOS`/`DEVOPS-OS` trademark clearance still required before public release |
 | D-0109 | Full-OS delivery = Ubuntu 26.04.1 **derivative** with profiles baked in at build time (Path A) or first boot (Path B), using the same `devos`/Ansible engine | Reuses mature Ubuntu boot/installer/desktop; the reproducibility engine is the baking mechanism. ISO build **blocked** pending a Linux builder VM |
 | D-0110 | Publish source to **github.com/sayaksatpathi/DEVOPS-OS** | User explicitly authorized the push; source only (no signed images, no secrets) |
+| D-0111 | Relicense DevOS's own code/docs as **MIT OR Apache-2.0** (dual, user's choice); supersedes D-0108's single license | Owner request, 2026-12-05. MIT is simplest for adopters; Apache-2.0 keeps the patent grant. Sole copyright holder (single author in git history), so relicensing needs no other consent. No "Stanford license" exists as an OSI license, so none was added. Images still carry upstream licenses |
 
 ## C. Open decisions (owner / resolve in later WUs)
 

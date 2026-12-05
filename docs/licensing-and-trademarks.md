@@ -2,7 +2,8 @@
 
 ## Project license
 
-DevOS's own code and documentation are licensed **Apache-2.0** ([`LICENSE`](../LICENSE)).
+DevOS's own code and documentation are dual-licensed **MIT OR Apache-2.0**, at the user's
+option ([`LICENSE-MIT`](../LICENSE-MIT), [`LICENSE-APACHE`](../LICENSE-APACHE)).
 A distributed **image** is a different matter: it contains Ubuntu and third-party software,
 each under its own license. Redistributing an image carries those obligations (see below).
 

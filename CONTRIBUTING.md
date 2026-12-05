@@ -55,13 +55,13 @@ PYTHONPATH=packages/cli DEVOS_ROOT=$PWD python3 -m devos profile apply core --co
 - Keep changes small and focused (one coherent unit per PR).
 - All unit tests must pass; CI runs them on every PR.
 - Update `STATUS.md` / `CHANGELOG.md` and, for material decisions, `DECISIONS.md`.
-- By submitting a PR you agree your contribution is licensed under Apache-2.0
+- By submitting a PR you agree your contribution is dual-licensed under MIT OR Apache-2.0
   (see the DCO note below).
 
 ## Developer Certificate of Origin (DCO)
 
 Sign off your commits (`git commit -s`) to certify you wrote the code or have the right
-to submit it under Apache-2.0. This is a lightweight alternative to a CLA; the policy may
+to submit it under MIT OR Apache-2.0. This is a lightweight alternative to a CLA; the policy may
 be formalized as the project matures.
 
 ## Reporting security issues

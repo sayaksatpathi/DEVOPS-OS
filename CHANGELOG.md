@@ -17,6 +17,12 @@ planning/audit work, not shipped software.
 
 ### [Unreleased] — Phase 0
 
+#### 2026-12-05 — Dual license
+- Relicensed DevOS's own code and docs as **MIT OR Apache-2.0** (D-0111): `LICENSE` renamed to
+  `LICENSE-APACHE`, added `LICENSE-MIT`; README, CONTRIBUTING and licensing doc updated.
+- README status corrected from "Pre-Alpha, nothing built" to the actual alpha6 state
+  (VM/CI-tested, not tested on physical hardware).
+
 #### 2026-10-22 — WU-0.1: Repository, environment, and upstream audit
 - Initialized repository documents: `README.md`, `STATUS.md`, `DECISIONS.md`, `CHANGELOG.md`,
   `docs/upstream-verification.md` (real content; no empty placeholders).

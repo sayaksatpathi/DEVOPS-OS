@@ -1,6 +1,10 @@
 # DevOS
 
-> **Status: Pre-Alpha / Phase 0.** No operating system has been built or booted. This repository currently contains Phase 0 planning and audit artifacts only. Nothing here is a release, and no claim of hardware or boot compatibility is made.
+> **Status: Alpha — experimental, use at your own risk.** Latest release:
+> [`v0.1.0-alpha6`](https://github.com/sayaksatpathi/DEVOPS-OS/releases). The installer ISO is
+> built, signed, and verified in CI (UEFI boot, Secure Boot, install → reboot → login, encrypted
+> install + unlock, OS upgrade) — **in virtual machines only**. It has **not** been tested on
+> physical hardware. Do not install it on a disk holding data you need.
 
 `DevOS` (provisional name — subject to trademark, domain, and branding review) is a
 planned DevOps-specialized **workstation operating system** built on **Ubuntu 26.04 LTS
@@ -45,10 +49,17 @@ signed kernel → systemd → GNOME); what's different is that the tools are bak
 reproducible. How that image is built — packages baked into the ISO, or applied at first
 boot — is documented in [`docs/build-and-release.md`](docs/build-and-release.md).
 
-**Today:** the engine that installs and pins the packages (`devos` + Ansible) **works and is
-tested on real Ubuntu 26.04.1**. The bootable ISO is **not built yet** — it needs a disposable
-Linux builder VM (QEMU/OVMF). We've scaffolded the build so it's one step away once a builder
-exists; we do not pretend a bootable image exists before it does.
+**Today:**
+
+| Works and is tested in CI | Not done yet |
+|---|---|
+| `devos` engine: profiles, lockfiles, apply/remove/rollback/drift/doctor/diag (unit-tested) | Testing on physical machines |
+| Bootable installer ISO (plain and full-disk-encrypted), built in CI | Trademark clearance (`DevOS` is a provisional name) |
+| Secure Boot, LUKS unlock at boot, install → reboot → login, OS upgrade (QEMU/OVMF) | Human accessibility / audio / printing QA |
+| Hardening defaults: firewall, sysctl, SSH key-only, auditd, telemetry off | A second maintainer |
+| Signed releases (Sigstore/cosign), SLSA provenance, SBOM, CVE + license scans | |
+
+The production roadmap is in [`docs/production-path.md`](docs/production-path.md).
 
 ## Try the engine (any Ubuntu, including WSL)
 
@@ -60,22 +71,35 @@ PYTHONPATH=packages/cli DEVOS_ROOT=$PWD python3 -m devos profile apply core     
 
 ## Open source & contributing
 
-DevOS is Apache-2.0 licensed so anyone can read, build, extend, and upgrade it. See
+DevOS is open source under **MIT OR Apache-2.0**, so anyone can read, build, extend, and upgrade it. See
 [`CONTRIBUTING.md`](CONTRIBUTING.md) to get started, [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
 for community norms, and [`SECURITY.md`](SECURITY.md) to report vulnerabilities. CI runs the
 unit tests and profile validation on every pull request.
 
 ## Repository layout
 
-The target tree is in the engineering charter. Real content exists for the reproducibility
-engine (`packages/cli`, `profiles/`, `locks/`, `provision/ansible/`, `tests/`) and the Phase 0
-docs; image/installer directories are **scaffolds** clearly marked as not-yet-functional, not
-empty placeholders reported as done. See [`STATUS.md`](STATUS.md).
+- `packages/cli/` — the `devos` engine (Python) and its unit tests
+- `profiles/`, `locks/` — declarative profiles and pinned lockfiles
+- `provision/ansible/` — roles the engine runs (apt, binaries, hardening, CA, branding)
+- `image/` — cloud image + installer ISO builds, autoinstall configs, VM boot tests
+- `packaging/apt-repo/` — signed apt repository tooling
+- `tests/`, `tools/` — hardware collection harness, license inventory, helpers
+- `docs/` — architecture, threat model, runbooks, release gates
+
+See [`STATUS.md`](STATUS.md) for per-subsystem status.
 
 ## License
 
-**Apache-2.0** for DevOS's own code and docs (see [`LICENSE`](LICENSE)) — chosen to be
-contributor-friendly with an explicit patent grant. This is a provisional baseline pending the
-full licensing/trademark review (charter §7.1, §14): any distributed **image** also carries the
-licenses of its upstream Ubuntu/third-party contents, and the `DevOS`/`DEVOPS-OS` name remains
-subject to trademark clearance before any public release.
+DevOS's own code and docs are dual-licensed under either of
+
+- **MIT License** ([`LICENSE-MIT`](LICENSE-MIT)), or
+- **Apache License 2.0** ([`LICENSE-APACHE`](LICENSE-APACHE)),
+
+at your option. MIT is the simplest and most permissive; Apache-2.0 adds an explicit patent
+grant. Unless you explicitly state otherwise, any contribution you submit is dual-licensed the
+same way, with no additional terms.
+
+These licenses cover **DevOS's own files only**. A built **image** also contains Ubuntu and
+third-party packages, each under its own license (listed per package in the release's
+`license-inventory.tsv` and SBOM). The `DevOS`/`DEVOPS-OS` name is provisional and not
+trademark-cleared.

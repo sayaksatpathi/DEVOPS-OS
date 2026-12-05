@@ -54,6 +54,13 @@ if command -v gnome-shell >/dev/null 2>&1; then
   install -D -m 0644 /opt/devos/image/desktop/devos-welcome-autostart.desktop /etc/xdg/autostart/devos-welcome.desktop
 fi
 
+# Automatic system restore points (Timeshift), checked hourly, taken daily.
+if command -v timeshift >/dev/null 2>&1; then
+  install -m 0755 /opt/devos/image/desktop/devos-snapshot /usr/local/sbin/devos-snapshot
+  echo '17 * * * * root /usr/local/sbin/devos-snapshot >/dev/null 2>&1' > /etc/cron.d/devos-snapshot
+  chmod 0644 /etc/cron.d/devos-snapshot
+fi
+
 # Everyday desktop extras. Best-effort: an install without internet must still finish.
 if command -v flatpak >/dev/null 2>&1; then
   flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \

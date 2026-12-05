@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# devos-snapshot — automatic system restore points (like Windows System Restore), via Timeshift.
+# Run hourly by /etc/cron.d/devos-snapshot; Timeshift itself decides when a snapshot is due
+# (daily, keeping 3, plus 2 weekly). Home folders are excluded: file backups are Deja Dup's job.
+set -euo pipefail
+command -v timeshift >/dev/null 2>&1 || exit 0
+conf=/etc/timeshift/timeshift.json
+
+# Snapshots live on the system disk; skip while it is low on space so it never fills up.
+free_gb=$(( $(df --output=avail -k / | tail -1) / 1048576 ))
+[ "$free_gb" -ge 25 ] || { echo "devos-snapshot: only ${free_gb} GB free — skipping"; exit 0; }
+
+if [ ! -f "$conf" ]; then
+  uuid="$(findmnt -no UUID /)"
+  [ -n "$uuid" ] || exit 0
+  mkdir -p /etc/timeshift
+  cat > "$conf" <<JSON
+{
+  "backup_device_uuid" : "$uuid",
+  "parent_device_uuid" : "",
+  "do_first_run" : "false",
+  "btrfs_mode" : "false",
+  "include_btrfs_home_for_backup" : "false",
+  "include_btrfs_home_for_restore" : "false",
+  "stop_cron_emails" : "true",
+  "schedule_monthly" : "false",
+  "schedule_weekly" : "true",
+  "schedule_daily" : "true",
+  "schedule_hourly" : "false",
+  "schedule_boot" : "false",
+  "count_monthly" : "2",
+  "count_weekly" : "2",
+  "count_daily" : "3",
+  "count_hourly" : "6",
+  "count_boot" : "5",
+  "exclude" : [ "/root/**", "/home/**" ],
+  "exclude-apps" : []
+}
+JSON
+fi
+exec timeshift --check --scripted

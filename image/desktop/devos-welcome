@@ -7,13 +7,81 @@ flag="${XDG_CONFIG_HOME:-$HOME/.config}/devos-welcome-done"
 command -v zenity >/dev/null 2>&1 || exit 0
 mark_done() { mkdir -p "$(dirname "$flag")" && touch "$flag"; }
 
-choices="$(zenity --list --checklist --title="Welcome to DevOS" --width=700 --height=430 \
+flatpak_app() {  # flatpak_app <id> <name>
+  flatpak install -y --noninteractive flathub "$1" 2>&1 \
+    | zenity --progress --pulsate --auto-close --no-cancel --title="Installing $2" --text="Downloading $2..." \
+    || zenity --error --text="$2 could not be installed. Check your internet connection and try again from the App Store."
+}
+
+# Add keyboard input sources (keeps the ones already set). Names are looked up from ibus,
+# with the packaged defaults as fallback.
+add_input_sources() {
+  local avro hindi
+  avro="$(ibus list-engine 2>/dev/null | awk 'tolower($0) ~ /avro/ {print $1; exit}')"
+  hindi="$(ibus list-engine 2>/dev/null | awk '$1 == "m17n:hi:itrans" {print $1; exit}')"
+  python3 - "${avro:-ibus-avro}" "${hindi:-m17n:hi:itrans}" <<'PY'
+import ast, subprocess, sys
+key = ["org.gnome.desktop.input-sources", "sources"]
+cur = ast.literal_eval(subprocess.run(["gsettings", "get", *key], capture_output=True, text=True).stdout.replace("@a(ss) ", "")) or [("xkb", "us")]
+for engine in sys.argv[1:]:
+    if ("ibus", engine) not in cur:
+        cur.append(("ibus", engine))
+subprocess.run(["gsettings", "set", *key, str(cur)], check=True)
+PY
+}
+
+# Copy Documents, Pictures, ... from a Windows partition on this PC into the home folder.
+import_windows_files() {
+  local devs dev mnt users user dir copied=0
+  devs="$(lsblk -rno PATH,FSTYPE | awk '$2 == "ntfs" {print $1}')"
+  if [ -z "$devs" ]; then
+    if lsblk -rno FSTYPE | grep -qi bitlocker; then
+      zenity --info --width=480 --text="Windows on this PC is encrypted with BitLocker, so its files can't be read from here.\n\nCopy them to a USB drive from Windows instead, or turn off BitLocker in Windows first."
+    else
+      zenity --info --text="No Windows installation was found on this PC."
+    fi
+    return
+  fi
+  for dev in $devs; do
+    mnt="$(udisksctl mount -b "$dev" --options ro 2>/dev/null | sed -n 's/^Mounted .* at \(.*\)$/\1/p')"
+    mnt="${mnt%.}"
+    [ -z "$mnt" ] && mnt="$(lsblk -rno MOUNTPOINT "$dev" | head -1)"
+    [ -d "$mnt/Users" ] || continue
+    users="$(find "$mnt/Users" -mindepth 1 -maxdepth 1 -type d ! -name Public ! -name Default ! -name 'Default User' ! -name 'All Users' -printf '%f\n' 2>/dev/null)"
+    [ -n "$users" ] || continue
+    if [ "$(printf '%s\n' "$users" | wc -l)" -gt 1 ]; then
+      user="$(printf '%s\n' "$users" | zenity --list --title="Import from Windows" --text="Which Windows account's files?" --column="Account")" || return
+    else
+      user="$users"
+    fi
+    (
+      for dir in Desktop Documents Downloads Music Pictures Videos; do
+        [ -d "$mnt/Users/$user/$dir" ] || continue
+        mkdir -p "$HOME/$dir/From Windows"
+        cp -rn "$mnt/Users/$user/$dir/." "$HOME/$dir/From Windows/" 2>/dev/null || true
+      done
+    ) | zenity --progress --pulsate --auto-close --no-cancel --title="Import from Windows" --text="Copying $user's files from Windows..."
+    copied=1
+    break
+  done
+  if [ "$copied" -eq 1 ]; then
+    zenity --info --width=480 --text="Done. Your Windows files are in the \"From Windows\" folder inside Documents, Pictures, Music, Videos, Downloads and Desktop.\n\nNothing was changed or deleted on Windows."
+  else
+    zenity --error --width=480 --text="Windows' files could not be opened.\n\nIf Windows uses \"Fast Startup\", start Windows, turn it off (Control Panel > Power Options > Choose what the power buttons do), shut down, and try again."
+  fi
+}
+
+choices="$(zenity --list --checklist --title="Welcome to DevOS" --width=720 --height=520 \
   --text="Set up your computer. Tick what you want, then press OK.\nYou can open this again any time from the app menu (DevOS Welcome)." \
   --column="" --column="key" --column="Option" --hide-column=2 --print-column=2 --separator=" " \
-  TRUE  layout  "Windows-style taskbar at the bottom, with minimize and maximize buttons" \
-  TRUE  backups "Back up my files automatically (opens Backups to choose a drive)" \
-  FALSE steam   "Install Steam for games (from Flathub)" \
-  FALSE msfonts "Install Microsoft fonts (Arial, Times New Roman, ...) — needs Microsoft's license")" \
+  TRUE  layout   "Windows-style taskbar at the bottom, with minimize and maximize buttons" \
+  TRUE  backups  "Back up my files automatically (opens Backups to choose a drive)" \
+  FALSE winfiles "Copy my files from Windows on this PC (Documents, Pictures, Music, ...)" \
+  FALSE indic    "Type in Bengali (Avro phonetic) and Hindi — switch with Super+Space" \
+  FALSE winapps  "Run Windows programs (.exe) with Bottles — many simple apps work" \
+  FALSE steam    "Install Steam for games (from Flathub)" \
+  FALSE heroic   "Install Heroic for Epic Games and GOG games (from Flathub)" \
+  FALSE msfonts  "Install Microsoft fonts (Arial, Times New Roman, ...) — needs Microsoft's license")" \
   || { mark_done; exit 0; }
 
 for c in $choices; do
@@ -28,12 +96,12 @@ for c in $choices; do
       gsettings set $d dash-max-icon-size 32 || true
       gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:minimize,maximize,close' || true
       ;;
-    backups)
-      (deja-dup >/dev/null 2>&1 &) ;;
-    steam)
-      flatpak install -y --noninteractive flathub com.valvesoftware.Steam 2>&1 \
-        | zenity --progress --pulsate --auto-close --no-cancel --title="Installing Steam" --text="Downloading Steam..." \
-        || zenity --error --text="Steam could not be installed. Check your internet connection and try again from the App Store." ;;
+    backups)  (deja-dup >/dev/null 2>&1 &) ;;
+    winfiles) import_windows_files ;;
+    indic)    add_input_sources || zenity --error --text="Could not add the keyboards. Add them in Settings > Keyboard." ;;
+    winapps)  flatpak_app com.usebottles.bottles Bottles ;;
+    steam)    flatpak_app com.valvesoftware.Steam Steam ;;
+    heroic)   flatpak_app com.heroicgameslauncher.hgl Heroic ;;
     msfonts)
       if zenity --question --width=520 --title="Microsoft fonts license" \
            --text="These fonts are free to use but owned by Microsoft. Installing them means you accept Microsoft's End User License Agreement:\nhttps://corefonts.sourceforge.net/eula.htm\n\nDo you accept it?"; then
@@ -44,6 +112,9 @@ for c in $choices; do
   esac
 done
 
+# Phone link (GSConnect) ships disabled; turn it on for this user.
+gnome-extensions enable gsconnect@andyholmes.github.io 2>/dev/null || true
+
 mark_done
-zenity --info --width=420 --title="All set" \
-  --text="Your computer is ready.\n\nApps: open the App Store.\nUpdates install automatically.\nRun this again from the app menu: DevOS Welcome." || true
+zenity --info --width=480 --title="All set" \
+  --text="Your computer is ready.\n\n• Apps: open the App Store.\n• Updates (Ubuntu and DevOS) install automatically.\n• System restore points are taken automatically (Timeshift).\n• Phone link: install \"KDE Connect\" on your Android phone, then open \"Mobile Settings\" here.\n• Browser bookmarks: sign in to Firefox or Chrome sync to bring them over.\n\nRun this again from the app menu: DevOS Welcome." || true

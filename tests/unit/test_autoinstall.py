@@ -105,5 +105,48 @@ class SelfUpdate(unittest.TestCase):
         self.assertIn('gh release upload "$ver" "$src" "${src}.sig" "${src}.pem"', wf)
 
 
+class EverydayDesktop(unittest.TestCase):
+    def test_welcome_offers_the_windows_switcher_extras(self):
+        w = code(ROOT / "image" / "desktop" / "devos-welcome")
+        for key, proof in (("winfiles", "import_windows_files"), ("indic", "add_input_sources"),
+                           ("winapps", "com.usebottles.bottles"), ("heroic", "com.heroicgameslauncher.hgl")):
+            self.assertIn(key, w)
+            self.assertIn(proof, w)
+        self.assertIn("gnome-extensions enable gsconnect@andyholmes.github.io", w)
+
+    def test_windows_import_is_read_only_and_never_overwrites(self):
+        w = code(ROOT / "image" / "desktop" / "devos-welcome")
+        self.assertIn("--options ro", w)
+        self.assertIn("cp -rn", w)
+
+    def test_indian_language_typing_is_preinstalled(self):
+        import json
+        names = {t["name"] for t in json.loads(read(ROOT / "profiles" / "definitions" / "everyday.json"))["tools"]}
+        self.assertTrue({"ibus-avro", "ibus-m17n", "fonts-noto-core"} <= names)
+
+    def test_automatic_restore_points_are_installed_with_a_space_guard(self):
+        late = code(AUTO / "devos-late.sh")
+        self.assertIn("/etc/cron.d/devos-snapshot", late)
+        snap = code(ROOT / "image" / "desktop" / "devos-snapshot")
+        self.assertIn('"/home/**"', snap)
+        self.assertIn('free_gb" -ge', snap)
+        self.assertIn("timeshift --check --scripted", snap)
+
+
+class LockFreshness(unittest.TestCase):
+    def test_flags_superseded_pins_only(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("clf", ROOT / "tools" / "check-lock-freshness.py")
+        clf = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(clf)
+        lock = {"tools": [
+            {"name": "git", "source": "apt", "version": "1"},
+            {"name": "curl", "source": "apt", "version": "2"},
+            {"name": "helm", "source": "binary", "version": "x"},
+        ]}
+        now = {"git": "1", "curl": "3"}
+        self.assertEqual(clf.stale_pins(lock, now.get), [("curl", "2", "3")])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -17,6 +17,19 @@ planning/audit work, not shipped software.
 
 ### [Unreleased] — Phase 0
 
+#### 2026-12-05 — DevOS updates itself; Welcome for Windows switchers
+- **`devos-update`** (weekly timer): installed systems now get DevOS fixes. Finds the newest
+  release tag, downloads its source tarball, verifies its Sigstore signature is from this
+  repo's release workflow for that tag (cosign), swaps it in, re-runs the post-install
+  steps; rolls back on failure; never downgrades. Releases publish the signed tarball.
+- **Welcome:** copy files from a Windows partition (read-only, never overwrites), Bengali
+  (Avro phonetic) and Hindi typing, Bottles for Windows programs, Heroic for Epic/GOG, phone
+  link enabled. Indian-language fonts and input methods preinstalled (everyday profile).
+- **Automatic restore points:** Timeshift daily snapshots (system only, skipped under 25 GB free).
+- **security-watch** also flags lockfile pins Ubuntu has superseded (`tools/check-lock-freshness.py`).
+- Docs: "Why not just install Ubuntu?" (README); the Secure Boot MOK screen and phone pairing
+  (install guide).
+
 #### 2026-12-05 — Corrections
 - **CVE scans before commit 186b113 were hollow**, including the `trivy-vuln.txt` attached to
   v0.1.0-alpha6: Trivy did not recognise the OS and checked no packages. A correct re-scan of

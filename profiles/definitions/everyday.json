@@ -1,7 +1,7 @@
 {
   "schemaVersion": "0.1.0",
   "name": "everyday",
-  "description": "Everyday desktop for people coming from Windows: office suite (LibreOffice opens and saves Word/Excel/PowerPoint files), video and music playback codecs, an app store with Flathub apps, file backups (Deja Dup, like File History), system snapshots (Timeshift, like System Restore), scanner and camera apps, phone link (GSConnect), automatic security updates, firmware updates, automatic driver detection and Bluetooth. Use on top of a GNOME desktop.",
+  "description": "Everyday desktop for people coming from Windows: office suite (LibreOffice opens and saves Word/Excel/PowerPoint files), video and music playback codecs, an app store with Flathub apps, file backups (Deja Dup, like File History), system snapshots (Timeshift, like System Restore), scanner and camera apps, phone link (GSConnect), Bengali/Hindi typing and fonts, automatic security updates, firmware updates, automatic driver detection and Bluetooth. Use on top of a GNOME desktop.",
   "tools": [
     { "name": "libreoffice-writer", "capability": "office-documents", "source": "apt" },
     { "name": "libreoffice-calc", "capability": "office-spreadsheets", "source": "apt" },
@@ -22,6 +22,9 @@
     { "name": "unattended-upgrades", "capability": "automatic-security-updates", "source": "apt" },
     { "name": "fwupd", "capability": "firmware-updates", "source": "apt" },
     { "name": "ubuntu-drivers-common", "capability": "driver-detection", "source": "apt" },
-    { "name": "bluez", "capability": "bluetooth", "source": "apt" }
+    { "name": "bluez", "capability": "bluetooth", "source": "apt" },
+    { "name": "fonts-noto-core", "capability": "indian-language-fonts", "source": "apt" },
+    { "name": "ibus-avro", "capability": "bengali-phonetic-typing", "source": "apt" },
+    { "name": "ibus-m17n", "capability": "hindi-and-indian-language-typing", "source": "apt" }
   ]
 }

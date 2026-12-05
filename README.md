@@ -23,14 +23,32 @@ accounts, networking, desktop, packaging, updates, diagnostics, installation, an
   install alongside Windows, optional disk encryption), then a GNOME desktop with an office
   suite that opens Word/Excel/PowerPoint files, video and music codecs, an app store (Flathub),
   file backups, system restore points, scanner and camera apps, phone link, automatic security
-  updates, firmware updates and automatic drivers. A first-login **Welcome** app offers a
-  Windows-style taskbar, Steam and Microsoft fonts.
+  updates, firmware updates, automatic drivers and daily restore points. A first-login
+  **Welcome** app copies your files over from Windows and offers a Windows-style taskbar,
+  Bengali/Hindi typing, Windows programs (Bottles), Steam, Epic/GOG games and Microsoft fonts.
 - **Won't run:** Adobe apps, desktop Microsoft Office, and online games with kernel
   anti-cheat (Valorant, Fortnite, ...). Most Steam games work.
 - **DevOps engineers:** the same desktop, with git, containers and the DevOps toolchain
   installed, every tool pinned and verified, and more one command away
   (`devos profile apply kubernetes --confirm`). Machines are reproducible from version-controlled
   profiles, and drift is detectable with `devos drift check <profile>`.
+
+### Why not just install Ubuntu?
+
+Everything DevOS adds could be done on Ubuntu by hand. DevOS is for people who don't want to:
+
+| You'd otherwise have to | DevOS |
+|---|---|
+| Find and install an office suite, codecs, Flathub, backups, scanner and camera apps one by one | Installed during setup |
+| Turn on the firewall, SSH key-only, auditd; turn off telemetry; set up automatic security updates | On by default, re-applied by every DevOS update |
+| Set up restore points (Timeshift) and remember to keep them | Daily and automatic; pauses when free space is low |
+| Copy your files from Windows, add Bengali/Hindi keyboards, set up Bottles, Steam, Heroic, a bottom taskbar | One tick each in the Welcome app |
+| Install a DevOps toolchain and keep every machine on the same versions | `devos profile apply`, pinned + verified; `devos drift check` shows what changed |
+| Trust a random setup script | Every release signed (Sigstore), with an SBOM and a weekly CVE watch |
+
+What it's **not**: a different OS underneath. It is Ubuntu 26.04 LTS — same kernel, same
+drivers, same apps, same 5+ years of Ubuntu security updates. If DevOS stopped tomorrow, your
+machine keeps working and updating as plain Ubuntu.
 
 How to install: [`docs/install-guide.md`](docs/install-guide.md). What's built and tested per
 subsystem: [`STATUS.md`](STATUS.md).

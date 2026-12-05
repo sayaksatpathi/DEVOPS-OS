@@ -58,6 +58,9 @@ jobs:
             echo "ERROR: scanner did not see the OS packages — result is meaningless"; exit 1
           fi
           exit "$rc"
+      - name: Lockfile pins still match what Ubuntu ships (security updates supersede them)
+        if: success() || failure()   # run even when the CVE step failed
+        run: python3 tools/check-lock-freshness.py
       - name: Open an issue when anything above failed
         if: failure()
         env:
@@ -65,4 +68,4 @@ jobs:
         run: |
           gh issue create -R "$GITHUB_REPOSITORY" \
             --title "security-watch: action needed ($(date +%F))" \
-            --body "The weekly security watch failed. If the CVE step failed, rebuild and publish a new release to ship the patched packages. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            --body "The weekly security watch failed. If the CVE step failed, rebuild and publish a new release to ship the patched packages. If the lockfile step failed, bump the listed pins in locks/ (it prints the new versions). Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

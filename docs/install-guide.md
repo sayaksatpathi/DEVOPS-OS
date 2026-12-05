@@ -34,8 +34,26 @@ Provide your own cloud-init `user-data` (SSH key) to log in — SSH is key-only 
    passphrase, and your account.
 4. Stay connected to the internet: at the end DevOS adds the office suite, codecs, app store,
    backups, drivers and security settings.
-5. After the first login, **DevOS Welcome** offers a Windows-style taskbar, backups, Steam and
-   Microsoft fonts — one click each.
+5. After the first login, **DevOS Welcome** offers, one click each: a Windows-style taskbar,
+   backups, copying your files from Windows on the same PC, Bengali and Hindi typing, running
+   Windows programs (Bottles), Steam, Epic/GOG games (Heroic) and Microsoft fonts.
+
+**Afterwards, automatically:** Ubuntu security updates (daily), DevOS updates (weekly, only
+releases signed by this project's release workflow — `sudo devos-update` runs one now), and
+system restore points (Timeshift, daily, while 25 GB or more is free; restore from the
+Timeshift app).
+
+### The blue "MOK management" screen (NVIDIA and some Wi-Fi cards)
+With Secure Boot on, drivers that don't come signed by Ubuntu (sometimes NVIDIA's) need your
+permission once. Most NVIDIA drivers now come pre-signed and skip this. If the installer asks
+you to **set a Secure Boot password** (when you tick third-party drivers), on the next restart a
+blue **"Perform MOK management"** screen appears. Choose **Enroll MOK → Continue → Yes**, type
+that password, then **Reboot**. This happens once. If you skip it, the computer still starts,
+but with a basic display driver — run `sudo update-secureboot-policy --enroll-key` and restart
+to see the screen again.
+
+**Phone link:** install **KDE Connect** on your Android phone, then open **Mobile Settings**
+on DevOS to pair (same Wi-Fi network).
 
 > The Desktop ISO is about 6 GB, over GitHub's 2 GB limit for release files, so it is
 > published as a CI build artifact (or on a mirror), not on the Releases page.

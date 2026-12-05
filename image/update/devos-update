@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# devos-update — keep an installed DevOS current with the newest signed DevOS release.
+#
+# Ubuntu's own packages update through apt / unattended-upgrades. This updates the DevOS
+# layer on top (/opt/devos: the devos CLI, hardening, Welcome app, profiles):
+#   1. find the newest release tag (git ls-remote: no GitHub API rate limit, which shared
+#      home IPs exhaust) and compare it with the installed version;
+#   2. download that release's source tarball and Sigstore signature;
+#   3. verify the signature was made by THIS repository's release workflow for that tag
+#      (cosign, from Ubuntu's archive) — an unsigned or foreign tarball is never installed;
+#   4. swap it into /opt/devos and re-run the post-install steps; on failure, roll back.
+#
+# Run weekly by devos-update.timer. By hand: sudo devos-update   |   devos-update --check
+set -euo pipefail
+
+REPO="sayaksatpathi/DEVOPS-OS"
+STATE=/var/lib/devos
+check_only=0; [ "${1:-}" = "--check" ] && check_only=1
+log() { echo "devos-update: $*"; }
+
+# shortcut: sort -V orders v1.0.0 before v1.0.0-rc1; fine while every release is a pre-release,
+# switch to a semver-aware comparison before the first stable release.
+newest() { sort -V | tail -1; }
+
+tag="$(git ls-remote --tags --refs "https://github.com/$REPO" 'v*' | sed 's|.*refs/tags/||' | newest)"
+[ -n "$tag" ] || { log "no release published yet"; exit 0; }
+
+# Installed version = `git describe` of the build (e.g. v0.1.0-alpha6 or v0.1.0-alpha6-12-gabc123).
+installed="$(cat /opt/devos/.devos-version 2>/dev/null || true)"
+if [ -n "$installed" ] && [ "$(printf '%s\n%s\n' "$installed" "$tag" | newest)" = "$installed" ]; then
+  log "up to date (installed $installed, newest release $tag)"; exit 0
+fi
+log "update available: ${installed:-unknown} -> $tag"
+[ "$check_only" -eq 1 ] && exit 0
+[ "$(id -u)" -eq 0 ] || { log "run as root: sudo devos-update"; exit 1; }
+mkdir -p "$STATE"
+
+command -v cosign >/dev/null 2>&1 || { apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q cosign; }
+
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+src="devos-src-$tag.tar.gz"
+for f in "$src" "$src.sig" "$src.pem"; do
+  curl -fsSL -o "$tmp/$f" "https://github.com/$REPO/releases/download/$tag/$f"
+done
+cosign verify-blob \
+  --certificate "$tmp/$src.pem" --signature "$tmp/$src.sig" \
+  --certificate-identity "https://github.com/$REPO/.github/workflows/build-image.yml@refs/tags/$tag" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  "$tmp/$src"
+log "signature OK: $tag, signed by the $REPO release workflow"
+
+mkdir "$tmp/new" && tar xzf "$tmp/$src" -C "$tmp/new"
+[ -f "$tmp/new/image/autoinstall/devos-late.sh" ] || { log "tarball has no devos-late.sh — refusing"; exit 1; }
+
+profiles="$(cat "$STATE/profiles" 2>/dev/null || echo core)"
+rm -rf /opt/devos.prev
+mv /opt/devos /opt/devos.prev
+mv "$tmp/new" /opt/devos
+if bash /opt/devos/image/autoinstall/devos-late.sh "$profiles"; then
+  log "updated to $tag (previous version kept in /opt/devos.prev)"
+else
+  log "post-install failed — rolling back to ${installed:-the previous version}"
+  rm -rf /opt/devos && mv /opt/devos.prev /opt/devos
+  bash /opt/devos/image/autoinstall/devos-late.sh "$profiles" || true
+  exit 1
+fi

@@ -65,6 +65,7 @@ else
 fi
 grep -q '__[A-Z]*__' "$out/nocloud/user-data" && { echo "ERROR: unfilled placeholder in user-data"; exit 1; }
 : > "$out/nocloud/meta-data"
+git -c safe.directory="$PWD" describe --tags --always > .devos-version 2>/dev/null || rm -f .devos-version  # read by devos-update
 tar czf "$out/devos-src.tar.gz" --exclude=.git --exclude='image/out' .
 
 echo "== [4/5] patch grub.cfg to enable autoinstall =="

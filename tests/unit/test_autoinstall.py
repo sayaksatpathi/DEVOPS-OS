@@ -78,5 +78,32 @@ class InstallerSecurity(unittest.TestCase):
         self.assertIn("/usr/local/bin/devos", late)
 
 
+class SelfUpdate(unittest.TestCase):
+    UPD = ROOT / "image" / "update"
+
+    def test_installed_systems_get_the_weekly_updater(self):
+        late = code(AUTO / "devos-late.sh")
+        self.assertIn("/usr/local/sbin/devos-update", late)
+        self.assertIn("systemctl enable devos-update.timer", late)
+        self.assertIn("/var/lib/devos/profiles", late)
+        self.assertIn("OnCalendar=weekly", read(self.UPD / "devos-update.timer"))
+
+    def test_updater_installs_only_tarballs_signed_by_this_repos_release_workflow(self):
+        upd = code(self.UPD / "devos-update")
+        self.assertIn("cosign verify-blob", upd)
+        self.assertIn("/.github/workflows/build-image.yml@refs/tags/$tag", upd)
+        self.assertIn("--certificate-oidc-issuer https://token.actions.githubusercontent.com", upd)
+        # verify must come before anything is extracted or swapped into /opt/devos
+        self.assertLess(upd.index("cosign verify-blob"), upd.index("tar xzf"))
+        self.assertIn("rolling back", upd)
+
+    def test_updater_avoids_the_rate_limited_github_api(self):
+        self.assertNotIn("api.github.com", code(self.UPD / "devos-update"))
+
+    def test_releases_publish_the_signed_source_tarball(self):
+        wf = read(ROOT / ".github" / "workflows" / "build-image.yml")
+        self.assertIn('gh release upload "$ver" "$src" "${src}.sig" "${src}.pem"', wf)
+
+
 if __name__ == "__main__":
     unittest.main()

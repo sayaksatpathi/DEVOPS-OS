@@ -53,6 +53,7 @@ else
       image/autoinstall/desktop-ci.yaml > "$ai"
 fi
 grep -q '__[A-Z]*__' "$ai" && { echo "ERROR: unfilled placeholder in $ai"; exit 1; }
+git -c safe.directory="$PWD" describe --tags --always > .devos-version 2>/dev/null || rm -f .devos-version  # read by devos-update
 tar czf "$out/devos-src.tar.gz" --exclude=.git --exclude='image/out' .
 
 maps=(-map "$ai" /autoinstall.yaml -map "$out/devos-src.tar.gz" /devos-src.tar.gz)

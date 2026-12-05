@@ -29,3 +29,6 @@ secrets.*
 Thumbs.db
 .idea/
 .vscode/
+
+# Build stamp read by devos-update (written at build time)
+.devos-version

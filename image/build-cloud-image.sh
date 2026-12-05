@@ -42,6 +42,7 @@ want="$(grep -E "[ *]${BASE_FILE}\$" "$out/SHA256SUMS" | awk '{print $1}' | head
 echo "${want}  $out/$BASE_FILE" | sha256sum -c -
 
 echo "== [3/6] copy DevOS source into the image (offline) =="
+git -c safe.directory="$PWD" describe --tags --always > .devos-version 2>/dev/null || rm -f .devos-version  # read by devos-update
 tar czf "$out/devos-src.tar.gz" --exclude=.git --exclude='image/out' .
 cp "$out/$BASE_FILE" "$out/devos.qcow2"
 # Headroom: GNOME desktop adds ~2 GB, so grow more when a desktop profile is requested.

@@ -33,6 +33,12 @@ PYTHONPATH=/opt/devos/packages/cli DEVOS_ROOT=/opt/devos exec python3 -m devos "
 EOF
 chmod 0755 /usr/local/bin/devos
 
+# DevOS updates itself: weekly, signature-verified (see image/update/devos-update).
+mkdir -p /var/lib/devos && echo "$profiles" > /var/lib/devos/profiles
+install -m 0755 /opt/devos/image/update/devos-update /usr/local/sbin/devos-update
+install -m 0644 /opt/devos/image/update/devos-update.service /opt/devos/image/update/devos-update.timer /etc/systemd/system/
+systemctl enable devos-update.timer
+
 # Desktop installs: let NetworkManager own all networking, so Wi-Fi and wired connections are
 # managed from GNOME Settings like on any Ubuntu desktop (the server installer defaults to
 # systemd-networkd, which GNOME cannot configure).

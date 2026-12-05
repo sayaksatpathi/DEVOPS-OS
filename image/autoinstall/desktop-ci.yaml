@@ -25,7 +25,7 @@ autoinstall:
     - "cp /cdrom/devos-src.tar.gz /target/opt/devos-src.tar.gz"
     - "mkdir -p /target/opt/devos && tar xzf /target/opt/devos-src.tar.gz -C /target/opt/devos"
     - "curtin in-target --target=/target -- bash /opt/devos/image/autoinstall/devos-late.sh '__PROFILES__' > /dev/ttyS0 2>&1 || echo DEVOS_INSTALL_FAIL_late > /dev/ttyS0"
-    - "curtin in-target --target=/target -- bash -c 'command -v devos && test -f /etc/devos-hardening && test -x /usr/local/bin/devos-welcome && command -v libreoffice && command -v gnome-shell' > /dev/ttyS0 2>&1 || echo DEVOS_INSTALL_FAIL_tools > /dev/ttyS0"
+    - "curtin in-target --target=/target -- bash -c 'command -v devos && test -f /etc/devos-hardening && test -x /usr/local/bin/devos-welcome && test -x /usr/local/sbin/devos-update && systemctl is-enabled devos-update.timer && command -v libreoffice && command -v gnome-shell' > /dev/ttyS0 2>&1 || echo DEVOS_INSTALL_FAIL_tools > /dev/ttyS0"
     # TEST-ONLY: console on the serial port so CI can see the login prompt after reboot.
     - "curtin in-target --target=/target -- bash -c 'cp /opt/devos/image/autoinstall/grub-serial.cfg /etc/default/grub.d/99-devos-serial.cfg && update-grub' > /dev/ttyS0 2>&1 || echo DEVOS_INSTALL_FAIL_serial > /dev/ttyS0"
     - "echo DEVOS_INSTALL_OK > /dev/ttyS0"

@@ -1,0 +1,9 @@
+[Unit]
+Description=Update DevOS to the newest signed release
+Documentation=https://github.com/sayaksatpathi/DEVOPS-OS
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/devos-update

@@ -7,7 +7,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$here"
 out="image/out"
-iso="$out/devos-installer-amd64.iso"
+iso="$out/devos-autoinstall-test-amd64.iso"   # the unattended TEST ISO, not the user ISO
 [ -f "$iso" ] || { echo "ERROR: installer ISO not found: $iso"; exit 1; }
 
 code="$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -1 || true)"
@@ -52,6 +52,12 @@ if [ "$ok" != 1 ]; then
   echo "INSTALLER TEST FAILED: DEVOS_INSTALL_OK not seen (see serial tail)."
   exit 1
 fi
+# A failed step logs DEVOS_INSTALL_FAIL_* but the install still reaches DEVOS_INSTALL_OK,
+# so seeing OK is not enough.
+if grep -a "DEVOS_INSTALL_FAIL" "$log"; then
+  echo "INSTALLER TEST FAILED: a post-install step reported failure (see above)."
+  exit 1
+fi
 echo "INSTALLER TEST PASSED: unattended install completed and DevOS tools are present."
 
 echo "== second boot: verify the INSTALLED system boots to a login prompt =="
@@ -61,9 +67,10 @@ echo "== second boot: verify the INSTALLED system boots to a login prompt =="
 # prompt on the serial; we inject the passphrase over a bidirectional pipe and then prove
 # the system unlocks and reaches login.
 ilog="$out/installed-serial.log"; : > "$ilog"
-LUKSPASS="devos-luks-changeme"
+LUKSPASS="$(sed -n 's/^luks=//p' "$out/test-credentials" 2>/dev/null || true)"   # random, from the build
 
 if [ "${FDE:-0}" = "1" ]; then
+  [ -n "$LUKSPASS" ] || { echo "ERROR: no luks= in $out/test-credentials (build with FDE=1 first)"; exit 1; }
   echo "FDE mode: will inject LUKS passphrase at the boot prompt"
   rm -f "$out/con.in" "$out/con.out"; mkfifo "$out/con.in" "$out/con.out"
   # Guest output -> log

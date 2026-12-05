@@ -17,6 +17,23 @@ planning/audit work, not shipped software.
 
 ### [Unreleased] — Phase 0
 
+#### 2026-12-05 — Installer security + everyday desktop
+- **Security:** removed the fixed, public LUKS passphrase (`devos-luks-changeme`) and the fixed
+  account password from every build. The user ISO (`INTERACTIVE=1`, new `user-data-interactive`)
+  asks for account, disk and encryption passphrase; CI test ISOs use random per-build credentials.
+- **Security:** the encrypted install now runs hardening, and SSH password login is off on every
+  installer (`allow-pw: false`).
+- **Real hardware:** the serial-console GRUB setting (which would hide the disk-unlock prompt on
+  a PC without a serial port) is now CI-test-only; the user ISO never writes to a serial port.
+- Shared post-install script `image/autoinstall/devos-late.sh` used by all installers, so CI tests
+  what users get; installs `devos` on PATH, NetworkManager for Wi-Fi, Flathub, recommended drivers.
+- New `everyday` profile: app store (GNOME Software + Flathub), automatic security updates,
+  fwupd, ubuntu-drivers, Bluetooth. Hardening now enables daily security updates everywhere.
+- Installer test now fails on any `DEVOS_INSTALL_FAIL_*` step, even if the install finishes.
+- Automation: Dependabot for CI actions; weekly `security-watch` workflow (tests + fixable
+  CRITICAL CVEs in the latest release → opens an issue). New "Hardware report" issue form.
+- Regression tests: `tests/unit/test_autoinstall.py`.
+
 #### 2026-12-05 — Dual license
 - Relicensed DevOS's own code and docs as **MIT OR Apache-2.0** (D-0111): `LICENSE` renamed to
   `LICENSE-APACHE`, added `LICENSE-MIT`; README, CONTRIBUTING and licensing doc updated.

@@ -1,0 +1,30 @@
+#cloud-config
+# DevOS installer for real users — the ISO people download.
+#
+# The installer ASKS the person installing for: language, keyboard, network (incl. Wi-Fi),
+# their name / username / password, and the disk layout — including the option to encrypt the
+# disk with THEIR OWN passphrase. Nothing secret is baked into this ISO, and nothing is wiped
+# without the person choosing the disk on the storage screen.
+#
+# __PROFILES__ is filled by image/build-installer-iso.sh (INTERACTIVE=1).
+# Do not write to /dev/ttyS0 here: real PCs may have no serial port.
+autoinstall:
+  version: 1
+  interactive-sections:
+    - locale
+    - keyboard
+    - network
+    - identity
+    - storage
+  timezone: geoip
+  updates: security          # apply security updates during install
+  ssh:
+    install-server: true
+    allow-pw: false          # key-only; with no key added, nobody can log in over the network
+  packages:
+    - ansible-core
+    - python3
+  late-commands:
+    - "cp /cdrom/devos-src.tar.gz /target/opt/devos-src.tar.gz"
+    - "mkdir -p /target/opt/devos && tar xzf /target/opt/devos-src.tar.gz -C /target/opt/devos"
+    - "curtin in-target --target=/target -- bash /opt/devos/image/autoinstall/devos-late.sh '__PROFILES__'"

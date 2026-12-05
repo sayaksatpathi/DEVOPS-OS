@@ -1,10 +1,11 @@
 #cloud-config
-# FDE variant of the DevOS autoinstall: installs onto a LUKS-encrypted LVM layout.
-# __PROFILES__, __PWHASH__, __LUKSPASS__ are filled by image/build-installer-iso.sh.
+# CI TEST INSTALLER ONLY — unattended FDE variant: it WIPES the first disk without asking and
+# installs onto a LUKS-encrypted LVM layout. Never distribute an ISO built from this file;
+# the ISO for people is user-data-interactive (they pick encryption + passphrase themselves).
 #
-# SECURITY: the LUKS passphrase here is a build-time default for an EXPERIMENTAL image.
-# A real deployment MUST set its own passphrase and store a recovery key safely. The
-# installed account is forced to change its password on first login (chage -d 0).
+# __PROFILES__, __PWHASH__, __LUKSPASS__ are filled by image/build-installer-iso.sh. The
+# account password and the LUKS passphrase are random per build (saved to
+# image/out/test-credentials, never committed); the password expires on first login.
 autoinstall:
   version: 1
   locale: en_US.UTF-8
@@ -16,7 +17,7 @@ autoinstall:
     password: "__PWHASH__"
   ssh:
     install-server: true
-    allow-pw: true
+    allow-pw: false          # key-only SSH; no password login over the network
   packages:
     - ansible-core
     - python3
@@ -31,8 +32,12 @@ autoinstall:
     - "curtin in-target --target=/target -- bash -c 'mkdir -p /opt; true' && echo DEVOS_FDE_STEP_target_ok > /dev/ttyS0 || echo DEVOS_FDE_STEP_target_FAIL > /dev/ttyS0"
     - "cp /cdrom/devos-src.tar.gz /target/opt/devos-src.tar.gz && echo DEVOS_FDE_STEP_copy_ok > /dev/ttyS0 || echo DEVOS_FDE_STEP_copy_FAIL > /dev/ttyS0"
     - "mkdir -p /target/opt/devos && tar xzf /target/opt/devos-src.tar.gz -C /target/opt/devos && echo DEVOS_FDE_STEP_extract_ok > /dev/ttyS0 || echo DEVOS_FDE_STEP_extract_FAIL > /dev/ttyS0"
-    - "curtin in-target --target=/target -- bash -c 'cd /opt/devos && for p in __PROFILES__; do PYTHONPATH=packages/cli DEVOS_ROOT=/opt/devos python3 -m devos profile apply $p --confirm; done' > /dev/ttyS0 2>&1 && echo DEVOS_FDE_STEP_apply_ok > /dev/ttyS0 || echo DEVOS_FDE_STEP_apply_FAIL > /dev/ttyS0"
+    # Same post-install script as the user ISO: profiles + hardening + `devos` on PATH.
+    - "curtin in-target --target=/target -- bash /opt/devos/image/autoinstall/devos-late.sh '__PROFILES__' > /dev/ttyS0 2>&1 && echo DEVOS_FDE_STEP_late_ok > /dev/ttyS0 || echo DEVOS_INSTALL_FAIL_late > /dev/ttyS0"
+    # TEST-ONLY: route the console to the serial port so CI can see and answer the LUKS
+    # prompt. Never add this to the user ISO — on a real PC the prompt would be invisible.
     - "curtin in-target --target=/target -- bash -c 'cp /opt/devos/image/autoinstall/grub-serial.cfg /etc/default/grub.d/99-devos-serial.cfg && update-grub' > /dev/ttyS0 2>&1 && echo DEVOS_FDE_STEP_serial_ok > /dev/ttyS0 || echo DEVOS_FDE_STEP_serial_FAIL > /dev/ttyS0"
+    - "curtin in-target --target=/target -- bash -c 'command -v devos && test -f /etc/devos-hardening' > /dev/ttyS0 2>&1 || echo DEVOS_INSTALL_FAIL_tools > /dev/ttyS0"
     - "curtin in-target --target=/target -- chage -d 0 devos"
     - "echo DEVOS_INSTALL_OK > /dev/ttyS0"
   shutdown: poweroff

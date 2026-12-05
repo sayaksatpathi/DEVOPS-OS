@@ -1,0 +1,50 @@
+name: security-watch
+# Weekly, unattended security upkeep so a single maintainer is told when to act:
+#  - the engine's tests and profiles still pass;
+#  - the LATEST RELEASE's shipped packages (its SBOM) have no CRITICAL CVE that already has a fix.
+#    A hit means "rebuild and cut a new release" — rebuilding picks up the patched packages.
+# On failure it opens a GitHub issue. Installed machines patch themselves daily
+# (unattended-upgrades); this watch covers the downloadable image.
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Unit tests + profile validation
+        run: |
+          PYTHONPATH=packages/cli python3 -m unittest discover -s tests/unit
+          PYTHONPATH=packages/cli DEVOS_ROOT=$PWD python3 -m devos profile validate --all
+      - name: Install Trivy (checksum-verified)
+        run: |
+          TRIVY_VER=0.76.1
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VER}"
+          curl -fsSL "$base/trivy_${TRIVY_VER}_Linux-64bit.tar.gz" -o /tmp/trivy.tgz
+          curl -fsSL "$base/trivy_${TRIVY_VER}_checksums.txt" -o /tmp/trivy.sums
+          want="$(grep 'Linux-64bit.tar.gz' /tmp/trivy.sums | awk '{print $1}' | head -1)"
+          echo "${want}  /tmp/trivy.tgz" | sha256sum -c -
+          tar xzf /tmp/trivy.tgz -C /tmp trivy
+      - name: Fixable CRITICAL CVEs in the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/rel
+          gh release download -R "$GITHUB_REPOSITORY" -p '*.sbom.cdx.json' -D /tmp/rel
+          /tmp/trivy sbom --severity CRITICAL --ignore-unfixed --exit-code 1 /tmp/rel/*.sbom.cdx.json
+      - name: Open an issue when anything above failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create -R "$GITHUB_REPOSITORY" \
+            --title "security-watch: action needed ($(date +%F))" \
+            --body "The weekly security watch failed. If the CVE step failed, rebuild and publish a new release to ship the patched packages. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

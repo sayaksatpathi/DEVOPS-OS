@@ -1,6 +1,6 @@
 # DevOS — Install & Quickstart (experimental)
 
-> Experimental, unsigned-for-production. Run only in a disposable VM.
+> Experimental. Not yet tested on physical hardware — use a VM or a spare computer.
 
 ## 1. Download & verify a release
 From https://github.com/sayaksatpathi/DEVOPS-OS/releases:
@@ -24,9 +24,25 @@ qemu-system-x86_64 -machine q35 -accel kvm -cpu host -m 4096 \
 ```
 Provide your own cloud-init `user-data` (SSH key) to log in — SSH is key-only by default.
 
-## 2b. Install from the installer ISO
-Boot `devos-installer-amd64.iso` in a VM with a blank disk. It performs an unattended
-install and bakes in the DevOS profiles. **It wipes the target disk** — use a disposable VM.
+## 2b. Install on a computer from the installer ISO
+`devos-installer-amd64.iso` is a guided installer, like Ubuntu's:
+
+1. Write the ISO to a USB stick (balenaEtcher or Rufus on Windows, `dd` on Linux) and boot from it.
+2. The installer **asks** for your language, keyboard, network (Wi-Fi works here), your name,
+   username and password, and which disk to install on.
+3. On the storage screen, tick **encrypt the disk** to protect your files if the computer is
+   lost or stolen, and choose **your own** passphrase. You'll type it at every boot — don't lose it.
+4. **Stay connected to the internet** during the install: it downloads the desktop, the app
+   store and the right drivers for your hardware.
+5. Reboot, remove the USB stick, and log in. You get a GNOME desktop with an app store (Flathub),
+   automatic security updates, firmware updates and the DevOps tools.
+
+> The storage screen erases whatever disk you pick. Back up first, and while DevOS is
+> experimental, prefer a spare computer or disk. It has not yet been tested on many machines —
+> please file a **Hardware report** issue (works or not) so others know what runs.
+
+For engineers, more tooling is one command away: `devos profile apply kubernetes --confirm`,
+`devos profile apply infra --confirm`.
 
 ## 3. Use the engine
 ```bash

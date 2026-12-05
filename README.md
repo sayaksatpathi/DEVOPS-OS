@@ -17,16 +17,18 @@ This is **not** a DevOps tool bundle, a terminal app, a theme, or an installer s
 accounts for the full OS lifecycle: firmware/boot, kernel, hardware, services, storage,
 accounts, networking, desktop, packaging, updates, diagnostics, installation, and recovery.
 
-## Current phase
+## Who it's for
 
-Work is executed in **one scoped work unit per session** (governance rule in
-[`DECISIONS.md`](DECISIONS.md) and the master prompt §16/§21). The repository is at the end of:
+- **Everyone switching from Windows:** a guided installer that asks for your account and
+  optional disk encryption, a GNOME desktop with an app store (Flathub), automatic security
+  updates, firmware updates, and automatic driver detection.
+- **DevOps engineers:** the same desktop, with git, containers and the DevOps toolchain
+  installed, every tool pinned and verified, and more one command away
+  (`devos profile apply kubernetes --confirm`). Machines are reproducible from version-controlled
+  profiles, and drift is detectable with `devos drift check <profile>`.
 
-- **WU-0.1 — Repository, environment, and upstream audit** (this deliverable).
-
-See [`STATUS.md`](STATUS.md) for exactly what exists, what is blocked, and the recommended
-next work unit. See [`docs/upstream-verification.md`](docs/upstream-verification.md) for the
-verified upstream facts and the discrepancies found.
+How to install: [`docs/install-guide.md`](docs/install-guide.md). What's built and tested per
+subsystem: [`STATUS.md`](STATUS.md).
 
 ## Governance & safety (summary)
 
@@ -54,10 +56,11 @@ boot — is documented in [`docs/build-and-release.md`](docs/build-and-release.m
 | Works and is tested in CI | Not done yet |
 |---|---|
 | `devos` engine: profiles, lockfiles, apply/remove/rollback/drift/doctor/diag (unit-tested) | Testing on physical machines |
-| Bootable installer ISO (plain and full-disk-encrypted), built in CI | Trademark clearance (`DevOS` is a provisional name) |
+| Guided installer ISO: asks for account, disk and optional encryption — no built-in passwords | Trademark clearance (`DevOS` is a provisional name) |
 | Secure Boot, LUKS unlock at boot, install → reboot → login, OS upgrade (QEMU/OVMF) | Human accessibility / audio / printing QA |
-| Hardening defaults: firewall, sysctl, SSH key-only, auditd, telemetry off | A second maintainer |
-| Signed releases (Sigstore/cosign), SLSA provenance, SBOM, CVE + license scans | |
+| Hardening defaults: firewall, sysctl, SSH key-only, auditd, telemetry off, daily security updates | A second maintainer |
+| Signed releases (Sigstore/cosign), SLSA provenance, SBOM, CVE + license scans | Testing the guided (interactive) install end-to-end — CI can't click through it |
+| Weekly automated security watch (opens an issue when a release needs rebuilding) | |
 
 The production roadmap is in [`docs/production-path.md`](docs/production-path.md).
 

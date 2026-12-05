@@ -48,6 +48,7 @@ entry here + `STATUS.md` + `CHANGELOG.md` and approval if it alters a core decis
 | D-0109 | Full-OS delivery = Ubuntu 26.04.1 **derivative** with profiles baked in at build time (Path A) or first boot (Path B), using the same `devos`/Ansible engine | Reuses mature Ubuntu boot/installer/desktop; the reproducibility engine is the baking mechanism. ISO build **blocked** pending a Linux builder VM |
 | D-0110 | Publish source to **github.com/sayaksatpathi/DEVOPS-OS** | User explicitly authorized the push; source only (no signed images, no secrets) |
 | D-0111 | Relicense DevOS's own code/docs as **MIT OR Apache-2.0** (dual, user's choice); supersedes D-0108's single license | Owner request, 2026-12-05. MIT is simplest for adopters; Apache-2.0 keeps the patent grant. Sole copyright holder (single author in git history), so relicensing needs no other consent. No "Stanford license" exists as an OSI license, so none was added. Images still carry upstream licenses |
+| D-0112 | Two installer kinds: **interactive user ISO** (asks for account, disk, encryption; no secrets; no serial console) and **unattended CI test ISO** (random per-build credentials; never uploaded) — both run one shared post-install script | A fixed public LUKS passphrase/password is a real vulnerability; serial-console routing hides the unlock prompt on real PCs. The interactive path cannot be clicked through in CI, so the shared script keeps CI coverage of everything after the prompts |
 
 ## C. Open decisions (owner / resolve in later WUs)
 

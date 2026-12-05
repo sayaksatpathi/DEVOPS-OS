@@ -275,10 +275,10 @@ jobs:
           sudo chmod 0644 /boot/vmlinuz-* || true
           sudo apt-get remove -y passt >/dev/null 2>&1 || true
           sudo rm -f /usr/bin/passt /usr/sbin/passt || true
-      - name: Build DevOS desktop image (core + containers + GNOME desktop)
+      - name: Build DevOS desktop image (core + containers + GNOME desktop + everyday apps)
         env:
           LIBGUESTFS_BACKEND: direct
-        run: sudo -E bash image/build-cloud-image.sh "core,containers,desktop"
+        run: sudo -E bash image/build-cloud-image.sh "core,containers,desktop,everyday"
       - name: Boot test — assert GNOME actually renders (gnome-shell greeter running)
         run: sudo -E env MARKER=DEVOS_DESKTOP_RENDER_OK GPU=1 bash image/boot-test.sh
       - name: Fix artifact ownership
@@ -315,7 +315,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xorriso qemu-system-x86 qemu-utils ovmf whois
-      - name: Build DevOS installer ISO (core)
+      - name: Build unattended TEST installer ISO (core; wipes disk — CI only, never uploaded)
         env:
           FDE: ${{ github.event.inputs.fde == 'yes' && '1' || '0' }}
         run: sudo -E bash image/build-installer-iso.sh "core"
@@ -323,6 +323,10 @@ jobs:
         env:
           FDE: ${{ github.event.inputs.fde == 'yes' && '1' || '0' }}
         run: sudo -E bash image/boot-installer-test.sh
+      - name: Build the user installer ISO (interactive — asks for account, disk, encryption)
+        env:
+          INTERACTIVE: "1"
+        run: sudo -E bash image/build-installer-iso.sh
       - name: Fix artifact ownership
         if: always()
         run: sudo chown -R "$USER" image/out || true

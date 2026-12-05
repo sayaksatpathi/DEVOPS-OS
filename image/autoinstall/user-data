@@ -1,12 +1,11 @@
 #cloud-config
-# Ubuntu autoinstall (subiquity) for a DevOS installer ISO. Performs an unattended
-# install of Ubuntu 26.04 to the target disk, then bakes in the selected DevOS profiles
-# via `devos profile apply` in the installed system. __PROFILES__ and __PWHASH__ are
-# filled in by image/build-installer-iso.sh.
+# CI TEST INSTALLER ONLY — unattended: it WIPES the first disk without asking.
+# Never distribute an ISO built from this file; the ISO for people is user-data-interactive.
 #
-# SECURITY: the initial account uses a build-time default password, but the last
-# late-command forces a password change on first login (chage -d 0), so no usable
-# shared default persists. Change it immediately; this is an experimental image.
+# Installs Ubuntu 26.04, then runs the same post-install script as the user ISO
+# (devos-late.sh). __PROFILES__ and __PWHASH__ are filled by image/build-installer-iso.sh;
+# the password is random per build (saved to image/out/test-credentials, never committed)
+# and expires on first login.
 autoinstall:
   version: 1
   locale: en_US.UTF-8
@@ -43,9 +42,8 @@ autoinstall:
     - "curtin in-target --target=/target -- bash -c 'cd /opt 2>/dev/null; true'"
     - "cp /cdrom/devos-src.tar.gz /target/opt/devos-src.tar.gz"
     - "mkdir -p /target/opt/devos && tar xzf /target/opt/devos-src.tar.gz -C /target/opt/devos"
-    - "curtin in-target --target=/target -- bash -c 'cd /opt/devos && for p in __PROFILES__; do PYTHONPATH=packages/cli DEVOS_ROOT=/opt/devos python3 -m devos profile apply $p --confirm; done'"
-    - "curtin in-target --target=/target -- bash -c 'cd /opt/devos && ANSIBLE_ROLES_PATH=/opt/devos/provision/ansible/roles ansible-playbook -i localhost, -c local provision/ansible/playbooks/harden.yml'"
-    - "curtin in-target --target=/target -- bash -c 'command -v git && command -v jq' > /dev/ttyS0 2>&1 || echo DEVOS_INSTALL_FAIL_tools > /dev/ttyS0"
+    - "curtin in-target --target=/target -- bash /opt/devos/image/autoinstall/devos-late.sh '__PROFILES__' > /dev/ttyS0 2>&1 || echo DEVOS_INSTALL_FAIL_late > /dev/ttyS0"
+    - "curtin in-target --target=/target -- bash -c 'command -v git && command -v jq && command -v devos && test -f /etc/devos-hardening' > /dev/ttyS0 2>&1 || echo DEVOS_INSTALL_FAIL_tools > /dev/ttyS0"
     - "curtin in-target --target=/target -- chage -d 0 devos"
     - "curtin in-target --target=/target -- passwd -e devos"
     - "echo DEVOS_INSTALL_OK > /dev/ttyS0"

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "0.1.0",
+  "name": "everyday",
+  "description": "Everyday desktop for people coming from Windows: an app store with Flathub apps (GNOME Software + Flatpak), automatic security updates, firmware updates (fwupd), automatic driver detection (ubuntu-drivers) and Bluetooth. Use together with the 'desktop' profile.",
+  "tools": [
+    { "name": "flatpak", "capability": "app-runtime", "source": "apt" },
+    { "name": "gnome-software", "capability": "app-store", "source": "apt" },
+    { "name": "gnome-software-plugin-flatpak", "capability": "app-store-flathub", "source": "apt" },
+    { "name": "unattended-upgrades", "capability": "automatic-security-updates", "source": "apt" },
+    { "name": "fwupd", "capability": "firmware-updates", "source": "apt" },
+    { "name": "ubuntu-drivers-common", "capability": "driver-detection", "source": "apt" },
+    { "name": "bluez", "capability": "bluetooth", "source": "apt" }
+  ]
+}

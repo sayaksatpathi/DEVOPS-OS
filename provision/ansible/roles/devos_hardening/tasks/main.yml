@@ -97,6 +97,22 @@
     - name: auditd unavailable — note and continue
       ansible.builtin.debug: { msg: "auditd not installed (archive/network); continuing" }
 
+- name: Automatic security updates (daily; security pocket only, no automatic reboot)
+  become: true
+  block:
+    - name: Install unattended-upgrades
+      ansible.builtin.apt: { name: unattended-upgrades, state: present, update_cache: false }
+    - name: Enable daily package-list refresh + unattended security upgrades
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        mode: "0644"
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+  rescue:
+    - name: unattended-upgrades unavailable — note and continue
+      ansible.builtin.debug: { msg: "unattended-upgrades not installed (archive/network); continuing" }
+
 - name: "§4 storage: enable periodic SSD TRIM (fstrim.timer)"
   become: true
   ansible.builtin.systemd: { name: fstrim.timer, enabled: true, state: started }
@@ -125,4 +141,4 @@
   ansible.builtin.copy:
     dest: /etc/devos-hardening
     mode: "0644"
-    content: "DevOS baseline hardening applied (UFW, sysctl, SSH key-only, telemetry off, auditd)\n"
+    content: "DevOS baseline hardening applied (UFW, sysctl, SSH key-only, telemetry off, auditd, automatic security updates)\n"

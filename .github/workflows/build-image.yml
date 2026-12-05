@@ -87,19 +87,19 @@ jobs:
       - name: Build DevOS cloud image
         env:
           LIBGUESTFS_BACKEND: direct
-        run: sudo -E bash image/build-cloud-image.sh "${{ github.event.inputs.profiles || 'core,containers' }}"
+        run: sudo env LIBGUESTFS_BACKEND="$LIBGUESTFS_BACKEND" bash image/build-cloud-image.sh "${{ github.event.inputs.profiles || 'core,containers' }}"
 
       - name: Boot test (QEMU / UEFI)
-        run: sudo -E bash image/boot-test.sh
+        run: sudo bash image/boot-test.sh
 
       - name: Secure Boot boot test (SB enforced + signed kernel, confirmed in-guest)
-        run: sudo -E env SECBOOT=1 MARKER=DEVOS_SECUREBOOT_ENFORCED bash image/boot-test.sh
+        run: sudo env SECBOOT=1 MARKER=DEVOS_SECUREBOOT_ENFORCED bash image/boot-test.sh
 
       - name: vTPM boot test (boots with an emulated TPM 2.0)
         # Best-effort: TPM-backed FDE is deferred (ADR-0006); a flaky swtpm harness on the
         # runner must not block a release whose Secure Boot test already passed.
         continue-on-error: true
-        run: sudo -E env TPM=1 bash image/boot-test.sh
+        run: sudo env TPM=1 bash image/boot-test.sh
 
       - name: Generate SBOM from image package inventory
         run: |
@@ -291,9 +291,9 @@ jobs:
       - name: Build DevOS desktop image (core + containers + GNOME desktop + everyday apps)
         env:
           LIBGUESTFS_BACKEND: direct
-        run: sudo -E bash image/build-cloud-image.sh "core,containers,desktop,everyday"
+        run: sudo env LIBGUESTFS_BACKEND="$LIBGUESTFS_BACKEND" bash image/build-cloud-image.sh "core,containers,desktop,everyday"
       - name: Boot test — assert GNOME actually renders (gnome-shell greeter running)
-        run: sudo -E env MARKER=DEVOS_DESKTOP_RENDER_OK GPU=1 bash image/boot-test.sh
+        run: sudo env MARKER=DEVOS_DESKTOP_RENDER_OK GPU=1 bash image/boot-test.sh
       - name: Fix artifact ownership
         if: always()
         run: sudo chown -R "$USER" image/out || true
@@ -331,15 +331,15 @@ jobs:
       - name: Build unattended TEST installer ISO (core; wipes disk — CI only, never uploaded)
         env:
           FDE: ${{ github.event.inputs.fde == 'yes' && '1' || '0' }}
-        run: sudo -E bash image/build-installer-iso.sh "core"
+        run: sudo env FDE="$FDE" bash image/build-installer-iso.sh "core"
       - name: Installer boot test (QEMU / UEFI, unattended install + FDE unlock)
         env:
           FDE: ${{ github.event.inputs.fde == 'yes' && '1' || '0' }}
-        run: sudo -E bash image/boot-installer-test.sh
+        run: sudo env FDE="$FDE" bash image/boot-installer-test.sh
       - name: Build the user installer ISO (interactive — asks for account, disk, encryption)
         env:
           INTERACTIVE: "1"
-        run: sudo -E bash image/build-installer-iso.sh
+        run: sudo env INTERACTIVE="$INTERACTIVE" bash image/build-installer-iso.sh
       - name: Fix artifact ownership
         if: always()
         run: sudo chown -R "$USER" image/out || true
@@ -388,7 +388,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xorriso qemu-system-x86 qemu-utils ovmf whois
       - name: Build unattended TEST desktop ISO (wipes disk — CI only, never uploaded)
-        run: sudo -E bash image/build-desktop-iso.sh
+        run: sudo bash image/build-desktop-iso.sh
       - name: Desktop installer test (unattended install + reboot to login)
         env:
           ISO: devos-desktop-autoinstall-test-amd64.iso
@@ -396,11 +396,11 @@ jobs:
           MEM2: "4096"
           DISK: 40G
           TMO: "6000"
-        run: sudo -E bash image/boot-installer-test.sh
+        run: sudo env ISO="$ISO" MEM="$MEM" MEM2="$MEM2" DISK="$DISK" TMO="$TMO" bash image/boot-installer-test.sh
       - name: Build the user DESKTOP ISO (interactive — every installer screen shown)
         run: |
           sudo rm -f image/out/devos-desktop-autoinstall-test-amd64.iso image/out/target.qcow2
-          sudo -E env INTERACTIVE=1 bash image/build-desktop-iso.sh
+          sudo env INTERACTIVE=1 bash image/build-desktop-iso.sh
       - name: Fix artifact ownership
         if: always()
         run: sudo chown -R "$USER" image/out || true
@@ -450,13 +450,13 @@ jobs:
       - name: Build #1
         env: { LIBGUESTFS_BACKEND: direct }
         run: |
-          sudo -E bash image/build-cloud-image.sh "core,containers"
+          sudo env LIBGUESTFS_BACKEND="$LIBGUESTFS_BACKEND" bash image/build-cloud-image.sh "core,containers"
           sort image/out/packages.tsv > /tmp/pkgs-1.tsv
           sudo rm -f image/out/devos.qcow2 image/out/ubuntu-26.04-server-cloudimg-amd64.img
       - name: Build #2
         env: { LIBGUESTFS_BACKEND: direct }
         run: |
-          sudo -E bash image/build-cloud-image.sh "core,containers"
+          sudo env LIBGUESTFS_BACKEND="$LIBGUESTFS_BACKEND" bash image/build-cloud-image.sh "core,containers"
           sort image/out/packages.tsv > /tmp/pkgs-2.tsv
       - name: Compare package sets
         run: |
@@ -479,9 +479,9 @@ jobs:
       - name: Install provisioning tooling
         run: sudo apt-get update && sudo apt-get install -y ansible-core python3
       - name: Run failure-injection suite
-        run: sudo -E bash tests/vm/failure-injection.sh
+        run: sudo bash tests/vm/failure-injection.sh
       - name: Run backup/restore recovery test
-        run: sudo -E bash tests/vm/backup-restore.sh
+        run: sudo bash tests/vm/backup-restore.sh
 
   os-upgrade:
     # OS upgrade applied + rebooted (gap #4). Manual (dispatch upgrade=yes).
@@ -505,9 +505,9 @@ jobs:
           sudo rm -f /usr/bin/passt /usr/sbin/passt || true
       - name: Build base image
         env: { LIBGUESTFS_BACKEND: direct }
-        run: sudo -E bash image/build-cloud-image.sh "core"
+        run: sudo env LIBGUESTFS_BACKEND="$LIBGUESTFS_BACKEND" bash image/build-cloud-image.sh "core"
       - name: OS upgrade + reboot test
-        run: sudo -E bash image/upgrade-test.sh
+        run: sudo bash image/upgrade-test.sh
       - name: Upload upgrade serial log
         if: always()
         run: sudo chown -R "$USER" image/out 2>/dev/null || true

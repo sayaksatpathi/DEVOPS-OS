@@ -133,6 +133,8 @@ size_bytes="$(stat -c%s "$out/devos.qcow2")"
 size_mb=$(( size_bytes / 1048576 ))
 budget_mb="${DEVOS_IMAGE_BUDGET_MB:-1800}"
 case ",$PROFILES," in *,desktop,*) budget_mb="${DEVOS_IMAGE_BUDGET_MB:-4096}" ;; esac
+# everyday adds LibreOffice, codecs, Flatpak, backups (~0.5 GB measured: 4582 MB in CI).
+case ",$PROFILES," in *,everyday,*) budget_mb="${DEVOS_IMAGE_BUDGET_MB:-5120}" ;; esac
 printf 'image_size_mb=%s\nbudget_mb=%s\nprofiles=%s\nsource_date_epoch=%s\n' \
   "$size_mb" "$budget_mb" "$PROFILES" "$SOURCE_DATE_EPOCH" | tee "$out/perf-budget.txt"
 if [ "$size_mb" -gt "$budget_mb" ]; then

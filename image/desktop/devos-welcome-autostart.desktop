@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=DevOS Welcome
+Exec=devos-welcome
+OnlyShowIn=GNOME;
+NoDisplay=true
+X-GNOME-Autostart-Delay=8

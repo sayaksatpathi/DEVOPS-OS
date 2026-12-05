@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# DevOS Welcome — first-login helper for people coming from Windows.
+# Runs once per user at login (autostart); run again any time with: devos-welcome --again
+set -u
+flag="${XDG_CONFIG_HOME:-$HOME/.config}/devos-welcome-done"
+[ -e "$flag" ] && [ "${1:-}" != "--again" ] && exit 0
+command -v zenity >/dev/null 2>&1 || exit 0
+mark_done() { mkdir -p "$(dirname "$flag")" && touch "$flag"; }
+
+choices="$(zenity --list --checklist --title="Welcome to DevOS" --width=700 --height=430 \
+  --text="Set up your computer. Tick what you want, then press OK.\nYou can open this again any time from the app menu (DevOS Welcome)." \
+  --column="" --column="key" --column="Option" --hide-column=2 --print-column=2 --separator=" " \
+  TRUE  layout  "Windows-style taskbar at the bottom, with minimize and maximize buttons" \
+  TRUE  backups "Back up my files automatically (opens Backups to choose a drive)" \
+  FALSE steam   "Install Steam for games (from Flathub)" \
+  FALSE msfonts "Install Microsoft fonts (Arial, Times New Roman, ...) — needs Microsoft's license")" \
+  || { mark_done; exit 0; }
+
+for c in $choices; do
+  case "$c" in
+    layout)
+      # Ubuntu's built-in dock, reshaped into a full-width bottom taskbar.
+      d=org.gnome.shell.extensions.dash-to-dock
+      gsettings set $d dock-position 'BOTTOM' || true
+      gsettings set $d extend-height true || true
+      gsettings set $d dock-fixed true || true
+      gsettings set $d show-apps-at-top true || true
+      gsettings set $d dash-max-icon-size 32 || true
+      gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:minimize,maximize,close' || true
+      ;;
+    backups)
+      (deja-dup >/dev/null 2>&1 &) ;;
+    steam)
+      flatpak install -y --noninteractive flathub com.valvesoftware.Steam 2>&1 \
+        | zenity --progress --pulsate --auto-close --no-cancel --title="Installing Steam" --text="Downloading Steam..." \
+        || zenity --error --text="Steam could not be installed. Check your internet connection and try again from the App Store." ;;
+    msfonts)
+      if zenity --question --width=520 --title="Microsoft fonts license" \
+           --text="These fonts are free to use but owned by Microsoft. Installing them means you accept Microsoft's End User License Agreement:\nhttps://corefonts.sourceforge.net/eula.htm\n\nDo you accept it?"; then
+        pkexec sh -c 'echo ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true | debconf-set-selections && DEBIAN_FRONTEND=noninteractive apt-get install -y ttf-mscorefonts-installer' 2>&1 \
+          | zenity --progress --pulsate --auto-close --no-cancel --title="Installing fonts" --text="Installing Microsoft fonts..." \
+          || zenity --error --text="The fonts could not be installed. Check your internet connection and try again."
+      fi ;;
+  esac
+done
+
+mark_done
+zenity --info --width=420 --title="All set" \
+  --text="Your computer is ready.\n\nApps: open the App Store.\nUpdates install automatically.\nRun this again from the app menu: DevOS Welcome." || true

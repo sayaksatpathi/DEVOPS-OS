@@ -17,6 +17,17 @@ planning/audit work, not shipped software.
 
 ### [Unreleased] — Phase 0
 
+#### 2026-12-05 — Desktop ISO for everyday users
+- New graphical **Desktop installer** (`image/build-desktop-iso.sh`): official Ubuntu 26.04
+  Desktop ISO + `/autoinstall.yaml` — Try mode, Wi-Fi, install alongside Windows, optional
+  encryption; every screen shown (`desktop-user.yaml`), DevOS added by `devos-late.sh`.
+  CI installs it unattended (`desktop-ci.yaml`) and boots it to login (`desktopiso=yes`).
+- `everyday` profile: + LibreOffice (Writer/Calc/Impress), media codecs, Deja Dup backups,
+  Timeshift restore points, Simple Scan, Snapshot camera, GSConnect phone link.
+- **DevOS Welcome** first-login app: Windows-style bottom taskbar, backups, Steam (Flathub),
+  Microsoft fonts (user accepts the EULA themselves).
+- `devos-late.sh` installs Ansible when missing (Desktop ISO has none).
+
 #### 2026-12-05 — Installer security + everyday desktop
 - **Security:** removed the fixed, public LUKS passphrase (`devos-luks-changeme`) and the fixed
   account password from every build. The user ISO (`INTERACTIVE=1`, new `user-data-interactive`)

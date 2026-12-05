@@ -1,0 +1,16 @@
+# DevOS DESKTOP installer for people — goes to the root of the Ubuntu 26.04 Desktop ISO as
+# /autoinstall.yaml (image/build-desktop-iso.sh, INTERACTIVE=1).
+#
+# Every screen of Ubuntu's graphical installer is shown as usual ("*"): Try or Install,
+# language, Wi-Fi, "Install alongside Windows" / erase disk, optional disk encryption with the
+# person's own passphrase, their account. DevOS is added at the end by the shared script.
+# Nothing secret is inside. Do not write to /dev/ttyS0 here: real PCs may have no serial port.
+# __PROFILES__ is filled at build time.
+autoinstall:
+  version: 1
+  interactive-sections:
+    - "*"
+  late-commands:
+    - "cp /cdrom/devos-src.tar.gz /target/opt/devos-src.tar.gz"
+    - "mkdir -p /target/opt/devos && tar xzf /target/opt/devos-src.tar.gz -C /target/opt/devos"
+    - "curtin in-target --target=/target -- bash /opt/devos/image/autoinstall/devos-late.sh '__PROFILES__'"

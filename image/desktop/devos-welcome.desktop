@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=DevOS Welcome
+Comment=Set up your computer: taskbar layout, backups, games, fonts
+Exec=devos-welcome --again
+Icon=system-software-install
+Categories=Settings;System;

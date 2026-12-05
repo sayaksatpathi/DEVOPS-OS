@@ -19,9 +19,14 @@ accounts, networking, desktop, packaging, updates, diagnostics, installation, an
 
 ## Who it's for
 
-- **Everyone switching from Windows:** a guided installer that asks for your account and
-  optional disk encryption, a GNOME desktop with an app store (Flathub), automatic security
-  updates, firmware updates, and automatic driver detection.
+- **Everyone switching from Windows:** Ubuntu's graphical installer (try before installing,
+  install alongside Windows, optional disk encryption), then a GNOME desktop with an office
+  suite that opens Word/Excel/PowerPoint files, video and music codecs, an app store (Flathub),
+  file backups, system restore points, scanner and camera apps, phone link, automatic security
+  updates, firmware updates and automatic drivers. A first-login **Welcome** app offers a
+  Windows-style taskbar, Steam and Microsoft fonts.
+- **Won't run:** Adobe apps, desktop Microsoft Office, and online games with kernel
+  anti-cheat (Valorant, Fortnite, ...). Most Steam games work.
 - **DevOps engineers:** the same desktop, with git, containers and the DevOps toolchain
   installed, every tool pinned and verified, and more one command away
   (`devos profile apply kubernetes --confirm`). Machines are reproducible from version-controlled

@@ -17,6 +17,8 @@ runcmd:
   - [ bash, -c, "cd /opt/devos && bash tools/license-inventory.sh /var/lib/devos/license-inventory.tsv > /dev/ttyS0 2>&1 && echo DEVOS_LICENSE_INVENTORY_OK > /dev/ttyS0 || echo DEVOS_LICENSE_INVENTORY_WARN > /dev/ttyS0" ]
   - [ bash, -c, "if command -v dracut >/dev/null 2>&1; then dracut -f > /dev/ttyS0 2>&1; else update-initramfs -u > /dev/ttyS0 2>&1; fi && ls /boot/initrd.img-* >/dev/null 2>&1 && echo DEVOS_INITRAMFS_OK > /dev/ttyS0 || echo DEVOS_INITRAMFS_FAIL > /dev/ttyS0" ]
   - [ bash, -c, "printf 'DEVOS_KDUMP %s\\n' \"$(systemctl is-enabled kdump-tools 2>/dev/null || echo absent)\" > /dev/ttyS0" ]
+  # §13 accessibility evidence for desktop builds — build-cloud-image.sh asserts it from this log.
+  - [ bash, -c, "if command -v gnome-shell >/dev/null 2>&1; then printf 'DEVOS_A11Y orca=%s atspi=%s cups=%s pipewire=%s\\n' \"$(command -v orca >/dev/null 2>&1 && echo y || echo n)\" \"$(dpkg -l 'at-spi2*' 2>/dev/null | grep -q ^ii && echo y || echo n)\" \"$(systemctl list-unit-files 2>/dev/null | grep -q cups && echo y || echo n)\" \"$(systemctl list-unit-files 2>/dev/null | grep -q pipewire && echo y || echo n)\" > /dev/ttyS0; fi" ]
   - [ bash, -c, "mkdir -p /var/lib/devos && date -u +%FT%TZ > /var/lib/devos/provisioned && echo DEVOS_PROVISION_OK > /dev/ttyS0" ]
 power_state:
   mode: poweroff

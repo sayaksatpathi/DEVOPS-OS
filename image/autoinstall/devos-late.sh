@@ -8,7 +8,15 @@
 set -euo pipefail
 profiles="${1:?usage: devos-late.sh \"<space-separated profiles>\"}"
 cd /opt/devos
-export PYTHONPATH=/opt/devos/packages/cli DEVOS_ROOT=/opt/devos
+export PYTHONPATH=/opt/devos/packages/cli DEVOS_ROOT=/opt/devos DEBIAN_FRONTEND=noninteractive
+# The installer's chroot has no locale set; Ansible refuses to run without a UTF-8 one.
+export LC_ALL=C.UTF-8 LANG=C.UTF-8
+
+# The engine applies profiles with Ansible. The server installer adds it via `packages:`; the
+# Ubuntu Desktop installer has no such step, so install it here when missing.
+if ! command -v ansible-playbook >/dev/null 2>&1; then
+  apt-get update -q && apt-get install -y -q ansible-core
+fi
 
 for p in $profiles; do
   python3 -m devos profile apply "$p" --confirm
@@ -31,6 +39,13 @@ chmod 0755 /usr/local/bin/devos
 if [ -x /usr/sbin/NetworkManager ]; then
   printf 'network:\n  version: 2\n  renderer: NetworkManager\n' > /etc/netplan/01-network-manager-all.yaml
   chmod 0600 /etc/netplan/01-network-manager-all.yaml
+fi
+
+# Desktop: the first-login Welcome app (taskbar layout, backups, Steam, fonts).
+if command -v gnome-shell >/dev/null 2>&1; then
+  install -m 0755 /opt/devos/image/desktop/devos-welcome /usr/local/bin/devos-welcome
+  install -m 0644 /opt/devos/image/desktop/devos-welcome.desktop /usr/share/applications/devos-welcome.desktop
+  install -D -m 0644 /opt/devos/image/desktop/devos-welcome-autostart.desktop /etc/xdg/autostart/devos-welcome.desktop
 fi
 
 # Everyday desktop extras. Best-effort: an install without internet must still finish.

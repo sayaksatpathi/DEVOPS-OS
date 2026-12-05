@@ -1,0 +1,32 @@
+# CI TEST ONLY — unattended Ubuntu Desktop install: it WIPES the first disk without asking.
+# Never distribute an ISO built from this file; the ISO for people uses desktop-user.yaml.
+#
+# Same post-install script as the user ISO (devos-late.sh), so CI tests what people get after
+# the installer screens. __PROFILES__ / __PWHASH__ are filled by image/build-desktop-iso.sh;
+# the password is random per build (image/out/test-credentials, never committed).
+autoinstall:
+  version: 1
+  source:
+    id: ubuntu-desktop-minimal
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: Etc/UTC
+  identity:
+    realname: DevOS Test
+    hostname: devos
+    username: devos
+    password: "__PWHASH__"
+  storage:
+    layout:
+      name: direct
+  late-commands:
+    - "echo DEVOS_INSTALL_START_DESKTOP > /dev/ttyS0"
+    - "cp /cdrom/devos-src.tar.gz /target/opt/devos-src.tar.gz"
+    - "mkdir -p /target/opt/devos && tar xzf /target/opt/devos-src.tar.gz -C /target/opt/devos"
+    - "curtin in-target --target=/target -- bash /opt/devos/image/autoinstall/devos-late.sh '__PROFILES__' > /dev/ttyS0 2>&1 || echo DEVOS_INSTALL_FAIL_late > /dev/ttyS0"
+    - "curtin in-target --target=/target -- bash -c 'command -v devos && test -f /etc/devos-hardening && test -x /usr/local/bin/devos-welcome && command -v libreoffice && command -v gnome-shell' > /dev/ttyS0 2>&1 || echo DEVOS_INSTALL_FAIL_tools > /dev/ttyS0"
+    # TEST-ONLY: console on the serial port so CI can see the login prompt after reboot.
+    - "curtin in-target --target=/target -- bash -c 'cp /opt/devos/image/autoinstall/grub-serial.cfg /etc/default/grub.d/99-devos-serial.cfg && update-grub' > /dev/ttyS0 2>&1 || echo DEVOS_INSTALL_FAIL_serial > /dev/ttyS0"
+    - "echo DEVOS_INSTALL_OK > /dev/ttyS0"
+  shutdown: poweroff

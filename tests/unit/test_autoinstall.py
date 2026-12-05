@@ -51,9 +51,30 @@ class InstallerSecurity(unittest.TestCase):
             self.assertNotIn("allow-pw: true", ud, name)
             self.assertIn("devos-late.sh", ud, name)
 
+    def test_desktop_user_iso_shows_every_screen_and_has_no_secret(self):
+        ud = code(AUTO / "desktop-user.yaml")
+        self.assertIn('- "*"', ud)
+        for forbidden in ("password:", "__PWHASH__", "ttyS0", "identity:", "storage:"):
+            self.assertNotIn(forbidden, ud)
+        self.assertIn("devos-late.sh", ud)
+
+    def test_desktop_ci_uses_shared_script_and_no_fixed_password(self):
+        ci = read(AUTO / "desktop-ci.yaml")
+        self.assertIn("devos-late.sh", ci)
+        self.assertIn('password: "__PWHASH__"', ci)
+        self.assertNotIn("openssl passwd -6 devos", read(ROOT / "image" / "build-desktop-iso.sh"))
+
+    def test_shared_script_installs_welcome_on_desktops(self):
+        late = read(AUTO / "devos-late.sh")
+        self.assertIn("devos-welcome", late)
+        for f in ("devos-welcome", "devos-welcome.desktop", "devos-welcome-autostart.desktop"):
+            self.assertTrue((ROOT / "image" / "desktop" / f).is_file(), f)
+
     def test_shared_script_hardens_and_installs_cli(self):
         late = read(AUTO / "devos-late.sh")
         self.assertIn("playbooks/harden.yml", late)
+        # Ansible aborts in the installer chroot without a UTF-8 locale (seen in CI).
+        self.assertIn("LC_ALL=C.UTF-8", late)
         self.assertIn("/usr/local/bin/devos", late)
 
 

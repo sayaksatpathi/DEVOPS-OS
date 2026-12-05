@@ -24,8 +24,24 @@ qemu-system-x86_64 -machine q35 -accel kvm -cpu host -m 4096 \
 ```
 Provide your own cloud-init `user-data` (SSH key) to log in — SSH is key-only by default.
 
-## 2b. Install on a computer from the installer ISO
-`devos-installer-amd64.iso` is a guided installer, like Ubuntu's:
+## 2b. Install on your computer — the Desktop ISO (recommended for everyone)
+`devos-desktop-amd64.iso` is Ubuntu's own graphical installer, with DevOS added at the end:
+
+1. Write the ISO to a USB stick (balenaEtcher or Rufus on Windows) and boot from it.
+2. Choose **Try** to use it without changing anything, or **Install**.
+3. Everything is done with the mouse: language, Wi-Fi, **Install alongside Windows** (keep
+   Windows and choose at startup) or erase the disk, optional **disk encryption** with your own
+   passphrase, and your account.
+4. Stay connected to the internet: at the end DevOS adds the office suite, codecs, app store,
+   backups, drivers and security settings.
+5. After the first login, **DevOS Welcome** offers a Windows-style taskbar, backups, Steam and
+   Microsoft fonts — one click each.
+
+> The Desktop ISO is about 6 GB, over GitHub's 2 GB limit for release files, so it is
+> published as a CI build artifact (or on a mirror), not on the Releases page.
+
+## 2c. Server-style installer (keyboard-only)
+`devos-installer-amd64.iso` is a guided text installer, for servers and advanced users:
 
 1. Write the ISO to a USB stick (balenaEtcher or Rufus on Windows, `dd` on Linux) and boot from it.
 2. The installer **asks** for your language, keyboard, network (Wi-Fi works here), your name,

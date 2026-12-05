@@ -7,7 +7,9 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$here"
 out="image/out"
-iso="$out/devos-autoinstall-test-amd64.iso"   # the unattended TEST ISO, not the user ISO
+# The unattended TEST ISO (never the user ISO). The desktop test sets ISO/MEM/DISK/TMO.
+iso="$out/${ISO:-devos-autoinstall-test-amd64.iso}"
+mem="${MEM:-4096}"
 [ -f "$iso" ] || { echo "ERROR: installer ISO not found: $iso"; exit 1; }
 
 code="$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -1 || true)"
@@ -18,6 +20,7 @@ cp -f "$varstpl" "$out/OVMF_VARS.fd"
 # blank target disk the installer writes to (disposable)
 # FDE (encrypted LVM) needs more headroom; non-FDE is fine at 16G.
 tgt_size=16G; [ "${FDE:-0}" = "1" ] && tgt_size=24G
+tgt_size="${DISK:-$tgt_size}"
 qemu-img create -f qcow2 "$out/target.qcow2" "$tgt_size" >/dev/null
 
 accel="tcg"; [ -w /dev/kvm ] && accel="kvm"
@@ -25,9 +28,10 @@ log="$out/installer-serial.log"; : > "$log"
 # Encrypted LVM install is heavier, but keep the install phase within the job's 110-min cap
 # so the serial log is always uploaded (cancellation skips the upload step).
 tmo=3000; [ "${FDE:-0}" = "1" ] && tmo=4200
+tmo="${TMO:-$tmo}"
 echo "booting installer ISO (accel=$accel, timeout=${tmo}s), waiting for DEVOS_INSTALL_OK"
 timeout "$tmo" qemu-system-x86_64 \
-  -machine q35 -accel "$accel" -cpu max -m 4096 -smp 2 \
+  -machine q35 -accel "$accel" -cpu max -m "$mem" -smp 2 \
   -drive if=pflash,format=raw,readonly=on,file="$code" \
   -drive if=pflash,format=raw,file="$out/OVMF_VARS.fd" \
   -drive file="$out/target.qcow2",if=virtio,format=qcow2 \
@@ -88,7 +92,7 @@ if [ "${FDE:-0}" = "1" ]; then
     done ) &
   injp=$!
   timeout 480 qemu-system-x86_64 \
-    -machine q35 -accel "$accel" -cpu max -m 2048 -smp 2 \
+    -machine q35 -accel "$accel" -cpu max -m "${MEM2:-2048}" -smp 2 \
     -drive if=pflash,format=raw,readonly=on,file="$code" \
     -drive if=pflash,format=raw,file="$out/OVMF_VARS.fd" \
     -drive file="$out/target.qcow2",if=virtio,format=qcow2 \
@@ -113,7 +117,7 @@ if [ "${FDE:-0}" = "1" ]; then
   fi
 else
   timeout 420 qemu-system-x86_64 \
-    -machine q35 -accel "$accel" -cpu max -m 2048 -smp 2 \
+    -machine q35 -accel "$accel" -cpu max -m "${MEM2:-2048}" -smp 2 \
     -drive if=pflash,format=raw,readonly=on,file="$code" \
     -drive if=pflash,format=raw,file="$out/OVMF_VARS.fd" \
     -drive file="$out/target.qcow2",if=virtio,format=qcow2 \

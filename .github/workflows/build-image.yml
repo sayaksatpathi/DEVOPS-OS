@@ -248,6 +248,7 @@ jobs:
             "$asset"
           gh release upload "$ver" "${asset}.sig" "${asset}.pem" --clobber
           # Signed source tarball: what installed systems update from (image/update/devos-update).
+          sudo rm -f .devos-version   # the (root) image build left one behind
           git describe --tags --always > .devos-version
           src="image/out/devos-src-${ver}.tar.gz"
           tar czf "$src" --exclude=.git --exclude='image/out' .

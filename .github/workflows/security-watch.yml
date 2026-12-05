@@ -38,7 +38,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/rel
-          gh release download -R "$GITHUB_REPOSITORY" -p '*.sbom.cdx.json' -D /tmp/rel
+          # Newest release INCLUDING pre-releases (alphas have no "latest" release).
+          tag="$(gh release list -R "$GITHUB_REPOSITORY" -L 1 --json tagName --jq '.[0].tagName')"
+          [ -n "$tag" ] || { echo "no releases found"; exit 1; }
+          echo "scanning release $tag"
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p '*.sbom.cdx.json' -D /tmp/rel
           /tmp/trivy sbom --severity CRITICAL --ignore-unfixed --exit-code 1 /tmp/rel/*.sbom.cdx.json
       - name: Open an issue when anything above failed
         if: failure()

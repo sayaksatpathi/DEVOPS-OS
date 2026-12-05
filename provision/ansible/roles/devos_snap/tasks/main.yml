@@ -13,7 +13,7 @@
 - name: "Refuse snaps not published by the pinned publisher"
   ansible.builtin.assert:
     that:
-      - item.stdout | regex_search('^publisher:.*\(' + item.spec.publisher + '(\*\*)?\)', multiline=True)
+      - ((item.stdout | regex_search('^publisher:.*\(' + item.spec.publisher + '(\*\*)?\)', multiline=True)) or '') | length > 0
     fail_msg: "PUBLISHER MISMATCH for snap {{ item.spec.name }}: expected {{ item.spec.publisher }} — refusing to install."
   loop: "{{ devos_snap_info.results }}"
   loop_control: { label: "{{ item.spec.name }}" }

@@ -65,7 +65,7 @@
 - name: "GPG: the SHA256SUMS signer is the pinned key ({{ spec.name }})"
   ansible.builtin.assert:
     that:
-      - devos_gpg_sums.stdout | regex_search('VALIDSIG .* ' + spec.gpgFingerprint + '$', multiline=True)
+      - ((devos_gpg_sums.stdout | regex_search('VALIDSIG .* ' + spec.gpgFingerprint + '$', multiline=True)) or '') | length > 0
     fail_msg: "SIGNER MISMATCH for {{ spec.name }}: not signed by pinned key {{ spec.gpgFingerprint }} — refusing to install."
   when: devos_gpg and devos_sums
 
@@ -171,7 +171,7 @@
 - name: "Blob mode: the {{ spec.name }} signer is the pinned key"
   ansible.builtin.assert:
     that:
-      - devos_gpg_blob.stdout | regex_search('VALIDSIG .* ' + spec.gpgFingerprint + '$', multiline=True)
+      - ((devos_gpg_blob.stdout | regex_search('VALIDSIG .* ' + spec.gpgFingerprint + '$', multiline=True)) or '') | length > 0
     fail_msg: "SIGNER MISMATCH for {{ spec.name }}: not signed by pinned key {{ spec.gpgFingerprint }} — refusing to install."
   when: devos_blob and devos_gpg
 

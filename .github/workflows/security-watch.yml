@@ -43,7 +43,21 @@ jobs:
           [ -n "$tag" ] || { echo "no releases found"; exit 1; }
           echo "scanning release $tag"
           gh release download "$tag" -R "$GITHUB_REPOSITORY" -p '*.sbom.cdx.json' -D /tmp/rel
-          /tmp/trivy sbom --severity CRITICAL --ignore-unfixed --exit-code 1 /tmp/rel/*.sbom.cdx.json
+          # Releases up to alpha6 declared the OS as "DevOS", which scanners can't match to
+          # Ubuntu security data; declare the real base OS (newer SBOMs already do).
+          jq '.metadata.component.type = "platform"
+              | if any(.components[]; .type == "operating-system") then .
+                else .components = [{"type":"operating-system","name":"ubuntu","version":"26.04"}] + .components end' \
+            /tmp/rel/*.sbom.cdx.json > /tmp/sbom.json
+          rc=0
+          /tmp/trivy sbom --severity CRITICAL --ignore-unfixed --exit-code 1 --no-progress \
+            /tmp/sbom.json > /tmp/scan.log 2>&1 || rc=$?
+          cat /tmp/scan.log
+          # A scan that saw no OS packages is a broken instrument, not a clean result.
+          if grep -qE "No OS package is detected|Unsupported os|mismatched PURL" /tmp/scan.log; then
+            echo "ERROR: scanner did not see the OS packages — result is meaningless"; exit 1
+          fi
+          exit "$rc"
       - name: Open an issue when anything above failed
         if: failure()
         env:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # DevOS Welcome — first-login helper for people coming from Windows.
 # Runs once per user at login (autostart); run again any time with: devos-welcome --again
-set -u
+set -u -o pipefail   # a failed install (left of a | zenity progress pipe) must show the error
 flag="${XDG_CONFIG_HOME:-$HOME/.config}/devos-welcome-done"
 [ -e "$flag" ] && [ "${1:-}" != "--again" ] && exit 0
 command -v zenity >/dev/null 2>&1 || exit 0
@@ -76,6 +76,7 @@ choices="$(zenity --list --checklist --title="Welcome to DevOS" --width=720 --he
   --column="" --column="key" --column="Option" --hide-column=2 --print-column=2 --separator=" " \
   TRUE  layout   "Windows-style taskbar at the bottom, with minimize and maximize buttons" \
   TRUE  backups  "Back up my files automatically (opens Backups to choose a drive)" \
+  FALSE devops   "I work in DevOps / cloud: install Kubernetes, Terraform, cloud CLIs, VS Code, ... (about 3 GB)" \
   FALSE winfiles "Copy my files from Windows on this PC (Documents, Pictures, Music, ...)" \
   FALSE indic    "Type in Bengali (Avro phonetic) and Hindi — switch with Super+Space" \
   FALSE winapps  "Run Windows programs (.exe) with Bottles — many simple apps work" \
@@ -98,6 +99,12 @@ for c in $choices; do
       ;;
     backups)  (deja-dup >/dev/null 2>&1 &) ;;
     winfiles) import_windows_files ;;
+    devops)
+      # Every tool is version-pinned and signature-verified by the devos engine; the profiles
+      # are recorded so weekly DevOS updates keep them current.
+      pkexec sh -c 'set -e; for p in containers kubernetes infra cloud dev secops ops; do devos profile apply "$p" --confirm; grep -qw "$p" /var/lib/devos/profiles || echo " $p" >> /var/lib/devos/profiles; done' 2>&1 \
+        | zenity --progress --pulsate --auto-close --no-cancel --title="Installing DevOps tools" --text="Installing DevOps tools (this takes a while)..." \
+        || zenity --error --width=460 --text="Some DevOps tools could not be installed. Check your internet connection, then run in a terminal:\n  sudo devos profile apply PROFILE --confirm" ;;
     indic)    add_input_sources || zenity --error --text="Could not add the keyboards. Add them in Settings > Keyboard." ;;
     winapps)  flatpak_app com.usebottles.bottles Bottles ;;
     steam)    flatpak_app com.valvesoftware.Steam Steam ;;

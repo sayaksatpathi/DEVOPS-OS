@@ -17,6 +17,17 @@ planning/audit work, not shipped software.
 
 ### [Unreleased] — Phase 0
 
+#### 2026-12-05 — DevOps toolchain profiles
+- New/extended profiles: `containers` (+docker command, compose, Buildah, Skopeo), `kubernetes`
+  (+Helm, Flux, kind, Kustomize, kubectx), `infra` (+Terraform, Packer, Vault, Ansible), new
+  `cloud` (AWS CLI, Google Cloud CLI), `dev` (VS Code, Go, Node, Python, gh, ...), `secops`
+  (Trivy, SOPS, age, cosign, ShellCheck), `ops` (tmux, ripgrep, dig, nmap, ...).
+- Engine: Sigstore-bundle and pinned-fingerprint OpenPGP verification for upstream binaries
+  (HashiCorp, Helm); snaps installed only from a pinned publisher (VS Code, Google Cloud).
+- Welcome: "I work in DevOps / cloud" installs all of it. New `devops-tools` workflow installs
+  every profile for real on Ubuntu 26.04 (and weekly) and runs each tool.
+- Not included: Azure CLI (Microsoft's apt repo only), k9s/minikube/hadolint (no upstream signature).
+
 #### 2026-12-05 — DevOS updates itself; Welcome for Windows switchers
 - **`devos-update`** (weekly timer): installed systems now get DevOS fixes. Finds the newest
   release tag, downloads its source tarball, verifies its Sigstore signature is from this

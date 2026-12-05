@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "0.1.0",
+  "name": "ops",
+  "description": "Day-to-day operations: tmux, htop, ripgrep, fzf, yq, DNS tools (dig), nmap, tcpdump, mtr, HTTPie.",
+  "tools": [
+    {
+      "name": "tmux",
+      "capability": "terminal-multiplexer",
+      "source": "apt"
+    },
+    {
+      "name": "htop",
+      "capability": "process-monitor",
+      "source": "apt"
+    },
+    {
+      "name": "ripgrep",
+      "capability": "search",
+      "source": "apt"
+    },
+    {
+      "name": "fzf",
+      "capability": "fuzzy-finder",
+      "source": "apt"
+    },
+    {
+      "name": "yq",
+      "capability": "yaml-query",
+      "source": "apt"
+    },
+    {
+      "name": "bind9-dnsutils",
+      "capability": "dns-tools",
+      "source": "apt"
+    },
+    {
+      "name": "nmap",
+      "capability": "port-scan",
+      "source": "apt"
+    },
+    {
+      "name": "tcpdump",
+      "capability": "packet-capture",
+      "source": "apt"
+    },
+    {
+      "name": "mtr-tiny",
+      "capability": "network-path",
+      "source": "apt"
+    },
+    {
+      "name": "httpie",
+      "capability": "http-client",
+      "source": "apt"
+    }
+  ]
+}

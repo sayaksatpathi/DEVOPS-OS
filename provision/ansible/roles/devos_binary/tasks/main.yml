@@ -5,6 +5,7 @@
     name:
       - unzip
       - tar
+      - gnupg   # gpg --dearmor for pinned-key OpenPGP verification
     state: present
     update_cache: false
   when: devos_binary_specs | length > 0

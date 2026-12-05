@@ -113,6 +113,9 @@ class EverydayDesktop(unittest.TestCase):
             self.assertIn(key, w)
             self.assertIn(proof, w)
         self.assertIn("gnome-extensions enable gsconnect@andyholmes.github.io", w)
+        # one tick installs the DevOps toolchain through the verifying engine
+        self.assertIn("for p in containers kubernetes infra cloud dev secops ops", w)
+        self.assertIn("pipefail", w)
 
     def test_windows_import_is_read_only_and_never_overwrites(self):
         w = code(ROOT / "image" / "desktop" / "devos-welcome")

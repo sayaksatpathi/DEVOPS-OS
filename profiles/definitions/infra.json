@@ -1,7 +1,7 @@
 {
   "schemaVersion": "0.1.0",
   "name": "infra",
-  "description": "Infrastructure-as-code tooling: OpenTofu, installed from a verified upstream binary.",
+  "description": "Infrastructure as code and configuration: OpenTofu, Terraform, Packer, Vault (HashiCorp binaries, release-key verified), Ansible and ansible-lint.",
   "tools": [
     {
       "name": "opentofu",
@@ -9,7 +9,11 @@
       "source": "binary",
       "version": "1.13.2",
       "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.2/tofu_1.13.2_linux_amd64.zip",
-      "install": { "kind": "zip", "binIn": "tofu", "binOut": "tofu" },
+      "install": {
+        "kind": "zip",
+        "binIn": "tofu",
+        "binOut": "tofu"
+      },
       "verification": {
         "method": "upstream-signature",
         "checksum": "sha256:723bebb0df8411daff1e5fc3862e28ff5581fe5634087f4c29a9aa41d78208b5",
@@ -21,6 +25,82 @@
         "sumEntry": "tofu_1.13.2_linux_amd64.zip",
         "note": "cosign keyless: verify SHA256SUMS signature against OpenTofu's release identity, then verify the artifact against the verified sums"
       }
+    },
+    {
+      "name": "terraform",
+      "capability": "iac",
+      "source": "binary",
+      "version": "1.17.3",
+      "url": "https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip",
+      "install": {
+        "kind": "zip",
+        "binIn": "terraform",
+        "binOut": "terraform"
+      },
+      "verification": {
+        "method": "upstream-signature",
+        "checksum": "sha256:c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510",
+        "sumsUrl": "https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_SHA256SUMS",
+        "sigUrl": "https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_SHA256SUMS.sig",
+        "sumEntry": "terraform_1.17.3_linux_amd64.zip",
+        "gpgKeyUrl": "https://www.hashicorp.com/.well-known/pgp-key.txt",
+        "gpgFingerprint": "C874011F0AB405110D02105534365D9472D7468F",
+        "note": "OpenPGP: SHA256SUMS signed by HashiCorp's release key (primary fingerprint pinned), then the zip is checked against the verified sums"
+      }
+    },
+    {
+      "name": "packer",
+      "capability": "machine-images",
+      "source": "binary",
+      "version": "1.16.3",
+      "url": "https://releases.hashicorp.com/packer/1.16.3/packer_1.16.3_linux_amd64.zip",
+      "install": {
+        "kind": "zip",
+        "binIn": "packer",
+        "binOut": "packer"
+      },
+      "verification": {
+        "method": "upstream-signature",
+        "checksum": "sha256:9d625866a239583652e6ea210234abfd6416a27459cd482e5a03a845b9726d6c",
+        "sumsUrl": "https://releases.hashicorp.com/packer/1.16.3/packer_1.16.3_SHA256SUMS",
+        "sigUrl": "https://releases.hashicorp.com/packer/1.16.3/packer_1.16.3_SHA256SUMS.sig",
+        "sumEntry": "packer_1.16.3_linux_amd64.zip",
+        "gpgKeyUrl": "https://www.hashicorp.com/.well-known/pgp-key.txt",
+        "gpgFingerprint": "C874011F0AB405110D02105534365D9472D7468F",
+        "note": "OpenPGP: SHA256SUMS signed by HashiCorp's release key (primary fingerprint pinned), then the zip is checked against the verified sums"
+      }
+    },
+    {
+      "name": "vault",
+      "capability": "secrets",
+      "source": "binary",
+      "version": "2.2.2",
+      "url": "https://releases.hashicorp.com/vault/2.2.2/vault_2.2.2_linux_amd64.zip",
+      "install": {
+        "kind": "zip",
+        "binIn": "vault",
+        "binOut": "vault"
+      },
+      "verification": {
+        "method": "upstream-signature",
+        "checksum": "sha256:5700edf139113609962fe371af7d2a53de8ecb720d545dc39b43de204515d3c4",
+        "sumsUrl": "https://releases.hashicorp.com/vault/2.2.2/vault_2.2.2_SHA256SUMS",
+        "sigUrl": "https://releases.hashicorp.com/vault/2.2.2/vault_2.2.2_SHA256SUMS.sig",
+        "sumEntry": "vault_2.2.2_linux_amd64.zip",
+        "gpgKeyUrl": "https://www.hashicorp.com/.well-known/pgp-key.txt",
+        "gpgFingerprint": "C874011F0AB405110D02105534365D9472D7468F",
+        "note": "OpenPGP: SHA256SUMS signed by HashiCorp's release key (primary fingerprint pinned), then the zip is checked against the verified sums"
+      }
+    },
+    {
+      "name": "ansible",
+      "capability": "config-management",
+      "source": "apt"
+    },
+    {
+      "name": "ansible-lint",
+      "capability": "ansible-lint",
+      "source": "apt"
     }
   ]
 }

@@ -52,9 +52,21 @@ def install_allowed(verification: dict) -> tuple[bool, str]:
         # Two accepted cosign modes:
         #  - "sums": cosign-verify a SHA256SUMS file, then checksum the artifact against it.
         #  - "blob": cosign-verify the artifact blob directly (.sig + .cert).
+        #  - "sums bundle": cosign-verify SHA256SUMS against a Sigstore bundle (.sigstore.json).
+        #  - "gpg": verify a detached OpenPGP signature (sums or blob) with a key whose primary
+        #    fingerprint is pinned in the profile — the key URL alone is not trusted.
+        if verification.get("gpgKeyUrl"):
+            fpr = str(verification.get("gpgFingerprint", ""))
+            if len(fpr) != 40 or not all(c in "0123456789ABCDEF" for c in fpr):
+                return False, "gpg verification needs a pinned 40-hex uppercase gpgFingerprint"
+            if verification.get("sumsUrl") and verification.get("sigUrl"):
+                return True, "upstream-signature (gpg sums, pinned key) + checksum"
+            if verification.get("blobSigUrl"):
+                return True, "upstream-signature (gpg blob, pinned key) + checksum"
+            return False, "gpg verification missing signature material (would be TOFU)"
         ident = verification.get("certIdentityRegexp") or verification.get("certIdentity")
         issuer = verification.get("certOidcIssuer")
-        has_sums = all(verification.get(k) for k in ("sumsUrl", "sigUrl", "certUrl"))
+        has_sums = all(verification.get(k) for k in ("sumsUrl", "sigUrl", "certUrl")) or             all(verification.get(k) for k in ("sumsUrl", "sumsBundleUrl"))
         has_blob = all(verification.get(k) for k in ("blobSigUrl", "blobCertUrl"))
         if not (ident and issuer):
             return False, "upstream-signature missing cert identity/issuer (would be TOFU)"

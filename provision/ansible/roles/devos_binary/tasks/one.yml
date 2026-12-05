@@ -5,6 +5,12 @@
 #  3. download the artifact and verify it against that checksum.
 # This is signature-chain verification, not trust-on-first-use.
 
+- name: "Signature scheme for {{ spec.name }}"
+  ansible.builtin.set_fact:
+    devos_gpg: "{{ spec.gpgKeyUrl | default('') | length > 0 }}"
+    devos_sums: "{{ spec.sumsUrl | default('') | length > 0 }}"
+    devos_blob: "{{ spec.blobSigUrl | default('') | length > 0 }}"
+
 - name: "Ensure cosign is available for {{ spec.name }}"
   become: true
   ansible.builtin.get_url:
@@ -12,22 +18,58 @@
     dest: /usr/local/bin/cosign
     mode: "0755"
     checksum: "sha256:424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa"
-  when: (spec.sumsUrl | default('') | length > 0) or (spec.blobSigUrl | default('') | length > 0)
+  when: (devos_sums or devos_blob) and not devos_gpg
 
-- name: "Download SHA256SUMS + signature + cert for {{ spec.name }}"
+- name: "Download SHA256SUMS + signature material for {{ spec.name }}"
   become: true
   ansible.builtin.get_url:
     url: "{{ item.url }}"
     dest: "/tmp/devos-{{ spec.name }}-{{ item.name }}"
     mode: "0644"
+    force: true
   loop:
-    - { name: sums, url: "{{ spec.sumsUrl }}" }
-    - { name: sig,  url: "{{ spec.sigUrl }}" }
-    - { name: cert, url: "{{ spec.certUrl }}" }
+    - { name: sums,   url: "{{ spec.sumsUrl | default('') }}" }
+    - { name: sig,    url: "{{ spec.sigUrl | default('') }}" }
+    - { name: cert,   url: "{{ spec.certUrl | default('') }}" }
+    - { name: bundle, url: "{{ spec.sumsBundleUrl | default('') }}" }
   loop_control: { label: "{{ item.name }}" }
-  when: spec.sumsUrl | default('') | length > 0
+  when: devos_sums and item.url | length > 0
 
-- name: "cosign verify-blob the SHA256SUMS of {{ spec.name }} (authenticity)"
+# OpenPGP: trust comes from the fingerprint pinned in the profile, not from the key URL.
+- name: "GPG: fetch the signing key for {{ spec.name }}"
+  become: true
+  ansible.builtin.get_url:
+    url: "{{ spec.gpgKeyUrl }}"
+    dest: "/tmp/devos-{{ spec.name }}-key.asc"
+    mode: "0644"
+    force: true
+  when: devos_gpg
+
+- name: "GPG: build a keyring for {{ spec.name }}"
+  become: true
+  ansible.builtin.shell: >-
+    rm -f /tmp/devos-{{ spec.name }}-key.gpg &&
+    gpg --batch --dearmor -o /tmp/devos-{{ spec.name }}-key.gpg /tmp/devos-{{ spec.name }}-key.asc
+  changed_when: false
+  when: devos_gpg
+
+- name: "GPG: verify the SHA256SUMS of {{ spec.name }} (authenticity)"
+  become: true
+  ansible.builtin.command:
+    argv: [gpgv, --status-fd, "1", --keyring, "/tmp/devos-{{ spec.name }}-key.gpg",
+           "/tmp/devos-{{ spec.name }}-sig", "/tmp/devos-{{ spec.name }}-sums"]
+  register: devos_gpg_sums
+  changed_when: false
+  when: devos_gpg and devos_sums
+
+- name: "GPG: the SHA256SUMS signer is the pinned key ({{ spec.name }})"
+  ansible.builtin.assert:
+    that:
+      - devos_gpg_sums.stdout | regex_search('VALIDSIG .* ' + spec.gpgFingerprint + '$', multiline=True)
+    fail_msg: "SIGNER MISMATCH for {{ spec.name }}: not signed by pinned key {{ spec.gpgFingerprint }} — refusing to install."
+  when: devos_gpg and devos_sums
+
+- name: "cosign verify-blob the SHA256SUMS of {{ spec.name }} (sig + cert)"
   become: true
   ansible.builtin.command:
     argv:
@@ -40,27 +82,41 @@
       - "/tmp/devos-{{ spec.name }}-sums"
   register: devos_cosign
   changed_when: false
-  when: spec.sumsUrl | default('') | length > 0
+  when: devos_sums and not devos_gpg and spec.sumsBundleUrl | default('') | length == 0
+
+- name: "cosign verify-blob the SHA256SUMS of {{ spec.name }} (Sigstore bundle)"
+  become: true
+  ansible.builtin.command:
+    argv:
+      - cosign
+      - verify-blob
+      - "--bundle=/tmp/devos-{{ spec.name }}-bundle"
+      - "--certificate-identity-regexp={{ spec.certIdentityRegexp }}"
+      - "--certificate-oidc-issuer={{ spec.certOidcIssuer }}"
+      - "/tmp/devos-{{ spec.name }}-sums"
+  register: devos_cosign_bundle
+  changed_when: false
+  when: devos_sums and not devos_gpg and spec.sumsBundleUrl | default('') | length > 0
 
 - name: "Extract the VERIFIED checksum for {{ spec.sumEntry | default(spec.name) }}"
   become: true
   ansible.builtin.shell: >-
-    awk '$2=="{{ spec.sumEntry }}"{print $1}' /tmp/devos-{{ spec.name }}-sums | head -1
+    awk '$2=="{{ spec.sumEntry }}" || $2=="*{{ spec.sumEntry }}"{print $1}' /tmp/devos-{{ spec.name }}-sums | head -1
   register: devos_verified_sum
   changed_when: false
-  when: spec.sumsUrl | default('') | length > 0
+  when: devos_sums
 
 - name: "Pin the checksum to the verified value for {{ spec.name }}"
   ansible.builtin.set_fact:
     devos_checksum: >-
       {{ ('sha256:' + devos_verified_sum.stdout | trim)
-         if (spec.sumsUrl | default('') | length > 0)
+         if devos_sums
          else spec.checksum }}
 
 - name: "Fail if the verified checksum does not match the pinned one ({{ spec.name }})"
   ansible.builtin.assert:
     that:
-      - (spec.sumsUrl | default('') | length == 0) or (devos_checksum == spec.checksum)
+      - (not devos_sums) or (devos_checksum == spec.checksum)
     fail_msg: >-
       SIGNATURE/CHECKSUM MISMATCH for {{ spec.name }}: verified={{ devos_checksum }}
       pinned={{ spec.checksum }} — refusing to install.
@@ -74,18 +130,19 @@
     mode: "0644"
     force: true
 
-# cosign "blob" mode: verify the downloaded artifact directly against its .sig/.cert.
-- name: "Blob mode: download {{ spec.name }} signature + cert"
+# Blob mode: verify the downloaded artifact directly against its own signature.
+- name: "Blob mode: download {{ spec.name }} signature (+ cert for cosign)"
   become: true
   ansible.builtin.get_url:
     url: "{{ item.url }}"
     dest: "/tmp/devos-{{ spec.name }}-blob{{ item.name }}"
     mode: "0644"
+    force: true
   loop:
-    - { name: sig,  url: "{{ spec.blobSigUrl }}" }
-    - { name: cert, url: "{{ spec.blobCertUrl }}" }
+    - { name: sig,  url: "{{ spec.blobSigUrl | default('') }}" }
+    - { name: cert, url: "{{ spec.blobCertUrl | default('') }}" }
   loop_control: { label: "{{ item.name }}" }
-  when: spec.blobSigUrl | default('') | length > 0
+  when: devos_blob and item.url | length > 0
 
 - name: "Blob mode: cosign verify-blob the {{ spec.name }} artifact (authenticity)"
   become: true
@@ -100,7 +157,23 @@
       - "/tmp/devos-dl-{{ spec.name }}"
   register: devos_cosign_blob
   changed_when: false
-  when: spec.blobSigUrl | default('') | length > 0
+  when: devos_blob and not devos_gpg
+
+- name: "Blob mode: GPG-verify the {{ spec.name }} artifact (authenticity)"
+  become: true
+  ansible.builtin.command:
+    argv: [gpgv, --status-fd, "1", --keyring, "/tmp/devos-{{ spec.name }}-key.gpg",
+           "/tmp/devos-{{ spec.name }}-blobsig", "/tmp/devos-dl-{{ spec.name }}"]
+  register: devos_gpg_blob
+  changed_when: false
+  when: devos_blob and devos_gpg
+
+- name: "Blob mode: the {{ spec.name }} signer is the pinned key"
+  ansible.builtin.assert:
+    that:
+      - devos_gpg_blob.stdout | regex_search('VALIDSIG .* ' + spec.gpgFingerprint + '$', multiline=True)
+    fail_msg: "SIGNER MISMATCH for {{ spec.name }}: not signed by pinned key {{ spec.gpgFingerprint }} — refusing to install."
+  when: devos_blob and devos_gpg
 
 - name: "Raw binary: install {{ spec.name }} to /usr/local/bin"
   become: true

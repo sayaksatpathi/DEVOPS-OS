@@ -1,7 +1,7 @@
 {
   "schemaVersion": "0.1.0",
   "name": "kubernetes",
-  "description": "Kubernetes client tooling: kubectl, installed from a cosign-verified upstream binary.",
+  "description": "Kubernetes: kubectl, Helm, Flux (GitOps), kind (local clusters in containers), Kustomize, kubectx/kubens. Upstream binaries are signature-verified.",
   "tools": [
     {
       "name": "kubectl",
@@ -9,7 +9,11 @@
       "source": "binary",
       "version": "1.37.1",
       "url": "https://dl.k8s.io/release/v1.37.1/bin/linux/amd64/kubectl",
-      "install": { "kind": "raw", "binIn": "kubectl", "binOut": "kubectl" },
+      "install": {
+        "kind": "raw",
+        "binIn": "kubectl",
+        "binOut": "kubectl"
+      },
       "verification": {
         "method": "upstream-signature",
         "checksum": "sha256:65691ff77eb6fa44c908b77a1082c9f092c3b9733b5cefabec0d1104890e21a8",
@@ -18,6 +22,63 @@
         "certIdentityRegexp": "krel-.*@k8s-releng-prod.iam.gserviceaccount.com",
         "certOidcIssuer": "https://accounts.google.com",
         "note": "cosign keyless blob: verify kubectl.sig/.cert directly against the Kubernetes release identity, then pin the published sha256"
+      }
+    },
+    {
+      "name": "kind",
+      "capability": "local-cluster",
+      "source": "apt"
+    },
+    {
+      "name": "kustomize",
+      "capability": "k8s-manifests",
+      "source": "apt"
+    },
+    {
+      "name": "kubectx",
+      "capability": "k8s-context-switch",
+      "source": "apt"
+    },
+    {
+      "name": "helm",
+      "capability": "k8s-packages",
+      "source": "binary",
+      "version": "4.3.2",
+      "url": "https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz",
+      "install": {
+        "kind": "targz",
+        "binIn": "linux-amd64/helm",
+        "binOut": "helm"
+      },
+      "verification": {
+        "method": "upstream-signature",
+        "checksum": "sha256:d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983",
+        "blobSigUrl": "https://github.com/helm/helm/releases/download/v4.3.2/helm-v4.3.2-linux-amd64.tar.gz.asc",
+        "gpgKeyUrl": "https://raw.githubusercontent.com/helm/helm/cab109702873e8fe15bcc24f73e28915b4823d2b/KEYS",
+        "gpgFingerprint": "208DD36ED5BB3745A16743A4C7C6FBB5B91C1155",
+        "note": "OpenPGP: the tarball's detached signature must be by the pinned Helm release key; KEYS fetched at a pinned commit"
+      }
+    },
+    {
+      "name": "flux",
+      "capability": "gitops",
+      "source": "binary",
+      "version": "2.10.1",
+      "url": "https://github.com/fluxcd/flux2/releases/download/v2.10.1/flux_2.10.1_linux_amd64.tar.gz",
+      "install": {
+        "kind": "targz",
+        "binIn": "flux",
+        "binOut": "flux"
+      },
+      "verification": {
+        "method": "upstream-signature",
+        "checksum": "sha256:967365ff84aabc97871827ff33713ef0c09f62dd83c18759e3a5e39adcea9285",
+        "sumsUrl": "https://github.com/fluxcd/flux2/releases/download/v2.10.1/flux_2.10.1_checksums.txt",
+        "sumsBundleUrl": "https://github.com/fluxcd/flux2/releases/download/v2.10.1/flux_2.10.1_checksums.txt.sigstore.json",
+        "certIdentityRegexp": "^https://github.com/fluxcd/flux2/",
+        "certOidcIssuer": "https://token.actions.githubusercontent.com",
+        "sumEntry": "flux_2.10.1_linux_amd64.tar.gz",
+        "note": "cosign keyless (Sigstore bundle) over the checksums, signed by Flux's release workflow"
       }
     }
   ]

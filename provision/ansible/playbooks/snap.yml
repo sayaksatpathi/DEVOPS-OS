@@ -1,0 +1,7 @@
+---
+# Install publisher-pinned snaps for a DevOS profile (devos_snap_specs from the devos CLI).
+- name: "DevOS snaps {{ devos_profile | default('unknown') }}"
+  hosts: all
+  gather_facts: false
+  roles:
+    - devos_snap

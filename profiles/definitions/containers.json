@@ -1,12 +1,52 @@
 {
   "schemaVersion": "0.1.0",
   "name": "containers",
-  "description": "Rootless container workflow: Podman plus the userspace networking and uid-mapping tools it needs for unprivileged containers.",
+  "description": "Containers without a root daemon: Podman, with the docker command and docker-compose files working through it, plus Buildah (build images) and Skopeo (copy/inspect images in registries).",
   "tools": [
-    { "name": "podman", "capability": "container-runtime", "source": "apt" },
-    { "name": "uidmap", "capability": "subuid-subgid", "source": "apt" },
-    { "name": "slirp4netns", "capability": "rootless-networking", "source": "apt" },
-    { "name": "passt", "capability": "rootless-networking", "source": "apt" },
-    { "name": "fuse-overlayfs", "capability": "rootless-storage", "source": "apt" }
+    {
+      "name": "podman",
+      "capability": "container-runtime",
+      "source": "apt"
+    },
+    {
+      "name": "uidmap",
+      "capability": "subuid-subgid",
+      "source": "apt"
+    },
+    {
+      "name": "slirp4netns",
+      "capability": "rootless-networking",
+      "source": "apt"
+    },
+    {
+      "name": "passt",
+      "capability": "rootless-networking",
+      "source": "apt"
+    },
+    {
+      "name": "fuse-overlayfs",
+      "capability": "rootless-storage",
+      "source": "apt"
+    },
+    {
+      "name": "podman-docker",
+      "capability": "docker-cli-compat",
+      "source": "apt"
+    },
+    {
+      "name": "podman-compose",
+      "capability": "compose",
+      "source": "apt"
+    },
+    {
+      "name": "buildah",
+      "capability": "image-build",
+      "source": "apt"
+    },
+    {
+      "name": "skopeo",
+      "capability": "image-registry-tools",
+      "source": "apt"
+    }
   ]
 }

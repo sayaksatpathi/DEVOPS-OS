@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "0.1.0",
+  "name": "secops",
+  "description": "Supply-chain and secrets security: Trivy (vulnerability and misconfiguration scanner), SOPS and age (encrypted secrets in git), cosign (Sigstore signing), ShellCheck.",
+  "tools": [
+    {
+      "name": "cosign",
+      "capability": "signing",
+      "source": "apt"
+    },
+    {
+      "name": "age",
+      "capability": "encryption",
+      "source": "apt"
+    },
+    {
+      "name": "shellcheck",
+      "capability": "shell-lint",
+      "source": "apt"
+    },
+    {
+      "name": "trivy",
+      "capability": "vuln-scanner",
+      "source": "binary",
+      "version": "0.77.0",
+      "url": "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz",
+      "install": {
+        "kind": "targz",
+        "binIn": "trivy",
+        "binOut": "trivy"
+      },
+      "verification": {
+        "method": "upstream-signature",
+        "checksum": "sha256:c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6",
+        "sumsUrl": "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_checksums.txt",
+        "sumsBundleUrl": "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_checksums.txt.sigstore.json",
+        "certIdentityRegexp": "^https://github.com/aquasecurity/trivy/",
+        "certOidcIssuer": "https://token.actions.githubusercontent.com",
+        "sumEntry": "trivy_0.77.0_Linux-64bit.tar.gz",
+        "note": "cosign keyless (Sigstore bundle) over the checksums, signed by Trivy's release workflow"
+      }
+    },
+    {
+      "name": "sops",
+      "capability": "secrets-in-git",
+      "source": "binary",
+      "version": "3.13.3",
+      "url": "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64",
+      "install": {
+        "kind": "raw",
+        "binIn": "sops",
+        "binOut": "sops"
+      },
+      "verification": {
+        "method": "upstream-signature",
+        "checksum": "sha256:e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b",
+        "sumsUrl": "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.checksums.txt",
+        "sumsBundleUrl": "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.checksums.sigstore.json",
+        "certIdentityRegexp": "^https://github.com/getsops/sops/",
+        "certOidcIssuer": "https://token.actions.githubusercontent.com",
+        "sumEntry": "sops-v3.13.3.linux.amd64",
+        "note": "cosign keyless (Sigstore bundle) over the checksums, signed by SOPS's release workflow"
+      }
+    }
+  ]
+}

@@ -257,6 +257,11 @@ def gate_binary_tools(profile: dict) -> tuple[list[dict], list[tuple[str, str]]]
             # cosign "blob" mode: verify the artifact directly via .sig/.cert
             "blobSigUrl": ver.get("blobSigUrl", ""),
             "blobCertUrl": ver.get("blobCertUrl", ""),
+            # Sigstore bundle for the sums file (newer cosign releases)
+            "sumsBundleUrl": ver.get("sumsBundleUrl", ""),
+            # OpenPGP: detached signature checked against a key with a pinned fingerprint
+            "gpgKeyUrl": ver.get("gpgKeyUrl", ""),
+            "gpgFingerprint": ver.get("gpgFingerprint", ""),
         })
     return allowed, skipped
 
@@ -304,17 +309,39 @@ def cmd_profile_apply(args: argparse.Namespace) -> int:
     allowed, skipped = gate_binary_tools(profile)
     for name, reason in skipped:
         print(f"skip binary '{name}': {reason}")
-    if not allowed:
-        return rc
-    names = ', '.join(s['name'] + ' ' + s['version'] for s in allowed)
-    if not args.confirm:
-        # Download+extract can't be meaningfully simulated in Ansible check mode; report intent.
-        print(f"binary tools (dry-run, verified, would install): {names}")
-        print("  run with --confirm to download (checksum-verified) and install to /usr/local/bin")
-        return rc
-    print(f"binary tools (install, verified): {names}")
-    cmd, cwd, env = build_binary_command(
-        root, args.name, allowed, check=False, ask_become_pass=args.ask_become_pass)
+    if allowed:
+        names = ', '.join(s['name'] + ' ' + s['version'] for s in allowed)
+        if not args.confirm:
+            # Download+extract can't be meaningfully simulated in Ansible check mode; report intent.
+            print(f"binary tools (dry-run, verified, would install): {names}")
+            print("  run with --confirm to download (checksum-verified) and install to /usr/local/bin")
+        else:
+            print(f"binary tools (install, verified): {names}")
+            cmd, cwd, env = build_binary_command(
+                root, args.name, allowed, check=False, ask_become_pass=args.ask_become_pass)
+            rc = _run_playbook(cmd, cwd, env)
+            if rc != EXIT_OK:
+                return rc
+
+    # 3) snaps, publisher-pinned
+    snaps = [{"name": t["name"], "publisher": t["publisher"], "classic": bool(t.get("classic"))}
+             for t in engine.snap_tools(profile)]
+    if snaps:
+        names = ', '.join(f"{s['name']} ({s['publisher']})" for s in snaps)
+        if not args.confirm:
+            print(f"snaps (dry-run, publisher-pinned, would install): {names}")
+        else:
+            print(f"snaps (install, publisher-pinned): {names}")
+            cmd, cwd, env = build_binary_command(
+                root, args.name, [], check=False, ask_become_pass=args.ask_become_pass)
+            cmd[1] = "playbooks/snap.yml"
+            cmd[cmd.index("-e") + 1] = json.dumps(
+                {"devos_profile": args.name, "devos_snap_specs": snaps})
+            rc = _run_playbook(cmd, cwd, env)
+    return rc
+
+
+def _run_playbook(cmd: list[str], cwd: Path, env: dict[str, str]) -> int:
     print(f"$ (cd {cwd}) {' '.join(cmd[:6])} …")
     if shutil.which("ansible-playbook") is None:
         print("error: ansible-playbook not found (install ansible-core on the target).",

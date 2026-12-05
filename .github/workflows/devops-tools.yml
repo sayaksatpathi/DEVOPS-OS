@@ -1,0 +1,75 @@
+name: devops-tools
+# Installs every DevOps profile for real on Ubuntu 26.04 — downloading each upstream binary and
+# verifying its signature (cosign / pinned OpenPGP key) — and runs each tool once.
+# Weekly too: catches upstream signing changes and removed packages before users hit them.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"   # Mondays 07:00 UTC
+  push:
+    paths:
+      - "profiles/definitions/**"
+      - "provision/ansible/roles/devos_binary/**"
+      - "provision/ansible/roles/devos_snap/**"
+      - ".github/workflows/devops-tools.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  apt-and-binaries:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Engine prerequisites
+        run: |
+          apt-get update -q
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -q ansible-core python3 sudo gnupg curl ca-certificates
+      - name: Apply every DevOps profile (apt + signature-verified binaries)
+        env:
+          LC_ALL: C.UTF-8
+          PYTHONPATH: packages/cli
+        run: |
+          set -e
+          for p in core containers kubernetes infra secops ops; do
+            echo "::group::$p"
+            DEVOS_ROOT=$PWD python3 -m devos profile apply "$p" --confirm
+            echo "::endgroup::"
+          done
+          # cloud/dev also hold snaps (no snapd in a container): their apt parts only.
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -q awscli python3-boto3 build-essential golang-go \
+            nodejs npm python3-venv pipx gh git-lfs pre-commit direnv
+      - name: Every tool runs
+        run: |
+          set -ex
+          docker --version; podman-compose --version; buildah --version; skopeo --version
+          kubectl version --client; helm version; flux --version; kind version; kustomize version; kubectx --help >/dev/null
+          tofu version; terraform version; packer version; vault version; ansible --version
+          trivy --version; sops --version; cosign version; age --version; shellcheck --version
+          tmux -V; rg --version; fzf --version; yq --version; dig -v; nmap --version; mtr --version; http --version
+          aws --version; go version; node --version; gh --version; git lfs version; pre-commit --version; direnv version
+
+  snaps:
+    # snapd needs a real systemd host, so the publisher-pinned snaps are tested on the runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install publisher-pinned snaps (VS Code, Google Cloud CLI)
+        run: |
+          sudo apt-get install -y -q ansible-core
+          cd provision/ansible
+          ANSIBLE_ROLES_PATH=roles ansible-playbook playbooks/snap.yml -i localhost, -c local -e \
+            '{"devos_profile":"ci","devos_snap_specs":[{"name":"code","publisher":"vscode","classic":true},{"name":"google-cloud-cli","publisher":"google-cloud-sdk","classic":true}]}'
+          snap run code --version
+          gcloud --version
+      - name: A look-alike publisher is refused
+        run: |
+          cd provision/ansible
+          if ANSIBLE_ROLES_PATH=roles ansible-playbook playbooks/snap.yml -i localhost, -c local -e \
+            '{"devos_profile":"ci","devos_snap_specs":[{"name":"code","publisher":"someone-else","classic":true}]}'; then
+            echo "ERROR: snap with the wrong publisher was accepted"; exit 1
+          fi
+          echo "refused as expected"

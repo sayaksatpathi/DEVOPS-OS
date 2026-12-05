@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "0.1.0",
+  "name": "dev",
+  "description": "Coding: VS Code (snap, publisher vscode), compilers and build tools, Go, Node.js, Python tooling, GitHub CLI, Git LFS, pre-commit, direnv.",
+  "tools": [
+    {
+      "name": "build-essential",
+      "capability": "c-toolchain",
+      "source": "apt"
+    },
+    {
+      "name": "golang-go",
+      "capability": "go",
+      "source": "apt"
+    },
+    {
+      "name": "nodejs",
+      "capability": "nodejs",
+      "source": "apt"
+    },
+    {
+      "name": "npm",
+      "capability": "npm",
+      "source": "apt"
+    },
+    {
+      "name": "python3-venv",
+      "capability": "python-venv",
+      "source": "apt"
+    },
+    {
+      "name": "pipx",
+      "capability": "python-apps",
+      "source": "apt"
+    },
+    {
+      "name": "gh",
+      "capability": "github-cli",
+      "source": "apt"
+    },
+    {
+      "name": "git-lfs",
+      "capability": "git-lfs",
+      "source": "apt"
+    },
+    {
+      "name": "pre-commit",
+      "capability": "pre-commit",
+      "source": "apt"
+    },
+    {
+      "name": "direnv",
+      "capability": "per-project-env",
+      "source": "apt"
+    },
+    {
+      "name": "code",
+      "capability": "editor",
+      "source": "snap",
+      "publisher": "vscode",
+      "classic": true
+    }
+  ]
+}

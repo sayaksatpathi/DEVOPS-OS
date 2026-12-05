@@ -85,6 +85,9 @@ def _validate_tool(tool: Any, i: int, seen: set[str]) -> list[str]:
             f"{where}.source: '{source}' invalid (allowed: {', '.join(sorted(ALLOWED_SOURCES))})"
         )
 
+    # Snaps are installed only from a pinned Snap Store publisher (no look-alikes).
+    if source == "snap" and not _is_str(tool.get("publisher")):
+        errs.append(f"{where}.publisher: required (Snap Store publisher id) when source == 'snap'")
     # Binary artifacts must carry independently-authenticated verification.
     if source == "binary":
         errs.extend(_validate_binary_verification(tool.get("verification"), where))

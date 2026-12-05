@@ -114,6 +114,12 @@ def ansible_dir(root: Path) -> Path:
     return root / "provision" / "ansible"
 
 
+def snap_tools(profile: dict) -> list[dict]:
+    """Return the snap-sourced tool dicts in a profile, in declared order."""
+    return [t for t in profile.get("tools", [])
+            if isinstance(t, dict) and t.get("source") == "snap"]
+
+
 def binary_tools(profile: dict) -> list[dict]:
     """Return the binary-sourced tool dicts in a profile, in declared order."""
     return [t for t in profile.get("tools", [])

@@ -1,0 +1,28 @@
+---
+# Install snaps from the Snap Store only when the snap's publisher is the one pinned in the
+# profile (e.g. code -> vscode, google-cloud-cli -> google-cloud-sdk). snapd verifies the
+# store's signed assertions; this pins WHO published it, so a look-alike snap is refused.
+- name: "Look up the publisher of each snap"
+  ansible.builtin.command:
+    argv: [snap, info, --unicode=never, "{{ spec.name }}"]
+  register: devos_snap_info
+  changed_when: false
+  loop: "{{ devos_snap_specs }}"
+  loop_control: { loop_var: spec, label: "{{ spec.name }}" }
+
+- name: "Refuse snaps not published by the pinned publisher"
+  ansible.builtin.assert:
+    that:
+      - item.stdout | regex_search('^publisher:.*\(' + item.spec.publisher + '(\*\*)?\)', multiline=True)
+    fail_msg: "PUBLISHER MISMATCH for snap {{ item.spec.name }}: expected {{ item.spec.publisher }} — refusing to install."
+  loop: "{{ devos_snap_info.results }}"
+  loop_control: { label: "{{ item.spec.name }}" }
+
+- name: "Install each snap"
+  become: true
+  ansible.builtin.command:
+    argv: "{{ ['snap', 'install', spec.name] + (['--classic'] if spec.classic | default(false) else []) }}"
+  register: devos_snap_install
+  changed_when: "'already installed' not in devos_snap_install.stderr"
+  loop: "{{ devos_snap_specs }}"
+  loop_control: { loop_var: spec, label: "{{ spec.name }}" }

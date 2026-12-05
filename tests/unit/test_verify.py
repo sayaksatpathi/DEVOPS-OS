@@ -81,3 +81,35 @@ class TestInstallPolicy(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNewSignatureModes(unittest.TestCase):
+    FPR = "C874011F0AB405110D02105534365D9472D7468F"
+
+    def test_cosign_bundle_over_sums_is_allowed(self):
+        ok, why = verify.install_allowed({
+            "method": "upstream-signature", "checksum": "sha256:" + "a" * 64,
+            "sumsUrl": "u", "sumsBundleUrl": "b",
+            "certIdentityRegexp": "^https://github.com/x/", "certOidcIssuer": "i"})
+        self.assertTrue(ok, why)
+
+    def test_gpg_needs_a_pinned_full_fingerprint(self):
+        base = {"method": "upstream-signature", "checksum": "sha256:" + "a" * 64,
+                "sumsUrl": "u", "sigUrl": "s", "gpgKeyUrl": "k"}
+        self.assertFalse(verify.install_allowed(base)[0])
+        self.assertFalse(verify.install_allowed({**base, "gpgFingerprint": "72D7468F"})[0])
+        self.assertTrue(verify.install_allowed({**base, "gpgFingerprint": self.FPR})[0])
+
+    def test_gpg_without_signature_material_is_tofu(self):
+        ok, _ = verify.install_allowed({"method": "upstream-signature", "checksum": "sha256:x",
+                                        "gpgKeyUrl": "k", "gpgFingerprint": self.FPR})
+        self.assertFalse(ok)
+
+    def test_every_shipped_binary_passes_the_gate(self):
+        import json
+        root = Path(__file__).resolve().parents[2] / "profiles" / "definitions"
+        for p in root.glob("*.json"):
+            for t in json.loads(p.read_text()).get("tools", []):
+                if t.get("source") == "binary":
+                    ok, why = verify.install_allowed(t["verification"])
+                    self.assertTrue(ok, f"{p.name}:{t['name']}: {why}")

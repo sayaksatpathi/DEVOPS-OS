@@ -28,9 +28,18 @@ accounts, networking, desktop, packaging, updates, diagnostics, installation, an
   Bengali/Hindi typing, Windows programs (Bottles), Steam, Epic/GOG games and Microsoft fonts.
 - **Won't run:** Adobe apps, desktop Microsoft Office, and online games with kernel
   anti-cheat (Valorant, Fortnite, ...). Most Steam games work.
-- **DevOps engineers:** the same desktop, with git, containers and the DevOps toolchain
-  installed, every tool pinned and verified, and more one command away
-  (`devos profile apply kubernetes --confirm`). Machines are reproducible from version-controlled
+- **DevOps engineers:** the same desktop; one tick in Welcome (or `devos profile apply <name>
+  --confirm`) installs the toolchain, every upstream binary signature-verified:
+
+  | Profile | Tools |
+  |---|---|
+  | `containers` | Podman, `docker` command, docker-compose files, Buildah, Skopeo |
+  | `kubernetes` | kubectl, Helm, Flux, kind, Kustomize, kubectx/kubens |
+  | `infra` | OpenTofu, Terraform, Packer, Vault, Ansible, ansible-lint |
+  | `cloud` | AWS CLI v2, Google Cloud CLI *(Azure CLI: not yet)* |
+  | `dev` | VS Code, gcc/make, Go, Node.js, Python venv/pipx, GitHub CLI, Git LFS, pre-commit, direnv |
+  | `secops` | Trivy, SOPS, age, cosign, ShellCheck |
+  | `ops` | tmux, htop, ripgrep, fzf, yq, dig, nmap, tcpdump, mtr, HTTPie | Machines are reproducible from version-controlled
   profiles, and drift is detectable with `devos drift check <profile>`.
 
 ### Why not just install Ubuntu?

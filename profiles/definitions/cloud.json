@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "0.1.0",
+  "name": "cloud",
+  "description": "Cloud provider command lines: AWS CLI v2 (Ubuntu archive) and Google Cloud CLI (snap, publisher google-cloud-sdk). Azure CLI is not included yet: Microsoft ships it only from its own apt repository, which DevOS does not support yet.",
+  "tools": [
+    {
+      "name": "awscli",
+      "capability": "aws-cli",
+      "source": "apt"
+    },
+    {
+      "name": "python3-boto3",
+      "capability": "aws-sdk-python",
+      "source": "apt"
+    },
+    {
+      "name": "google-cloud-cli",
+      "capability": "gcp-cli",
+      "source": "snap",
+      "publisher": "google-cloud-sdk",
+      "classic": true
+    }
+  ]
+}

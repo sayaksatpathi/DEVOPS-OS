@@ -108,5 +108,16 @@ class TestLockfileValidation(unittest.TestCase):
         self.assertEqual(schema.validate_lockfile(lock), [])
 
 
+
+class TestSnapSource(unittest.TestCase):
+    def test_snap_requires_a_pinned_publisher(self):
+        from devos import schema
+        doc = {"schemaVersion": "0.1.0", "name": "x", "description": "d",
+               "tools": [{"name": "code", "capability": "editor", "source": "snap"}]}
+        self.assertTrue(any("publisher" in e for e in schema.validate_profile(doc)))
+        doc["tools"][0]["publisher"] = "vscode"
+        self.assertEqual(schema.validate_profile(doc), [])
+
+
 if __name__ == "__main__":
     unittest.main()

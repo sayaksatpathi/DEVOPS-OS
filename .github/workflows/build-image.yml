@@ -376,7 +376,7 @@ jobs:
     # Graphical DESKTOP installer (Ubuntu 26.04 Desktop ISO + DevOS autoinstall.yaml) for
     # everyday users. CI installs it unattended end-to-end (same post-install script as the
     # user ISO), boots the result to login, then builds the interactive user ISO.
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.desktopiso == 'yes'
+    if: (github.event_name == 'workflow_dispatch' && github.event.inputs.desktopiso == 'yes') || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -413,6 +413,26 @@ jobs:
       - name: Fix artifact ownership
         if: always()
         run: sudo chown -R "$USER" image/out || true
+      - name: Install cosign (release)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+      - name: Publish the Desktop ISO to the release (signed; split under GitHub's 2 GiB limit)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COSIGN_YES: "true"
+        run: |
+          set -ex
+          ver="${GITHUB_REF_NAME}"; name="devos-desktop-${ver}-amd64.iso"
+          cd image/out
+          mv devos-desktop-amd64.iso "$name"
+          sha256sum "$name" > "$name.sha256"
+          cosign sign-blob --yes --output-signature "$name.sig" --output-certificate "$name.pem" "$name"
+          split -b 1900M -d -a 1 "$name" "$name.part"
+          ls -lh "$name".part*
+          # build-image creates the release too; whichever job gets there first wins.
+          gh release view "$ver" >/dev/null 2>&1 || gh release create "$ver" --prerelease             --title "DevOS ${ver} (experimental)" --notes-file ../release-notes.md || true
+          gh release upload "$ver" "$name".part* "$name.sha256" "$name.sig" "$name.pem" --clobber
       - name: Upload desktop installer serial logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

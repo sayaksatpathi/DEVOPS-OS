@@ -177,7 +177,7 @@ jobs:
 
       - name: Upload image + logs (workflow artifact)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: devos-cloud-image
           path: |
@@ -306,7 +306,7 @@ jobs:
         run: sudo chown -R "$USER" image/out || true
       - name: Upload desktop image
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: devos-desktop-image
           path: |
@@ -353,7 +353,7 @@ jobs:
         run: sudo chown -R "$USER" image/out || true
       - name: Upload installer serial logs (small — cheap to inspect)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-serial-logs
           path: |
@@ -363,7 +363,7 @@ jobs:
           if-no-files-found: warn
       - name: Upload installer ISO
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: devos-installer-iso
           path: |
@@ -435,7 +435,7 @@ jobs:
           gh release upload "$ver" "$name".part* "$name.sha256" "$name.sig" "$name.pem" --clobber
       - name: Upload desktop installer serial logs
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-installer-serial-logs
           path: |
@@ -446,7 +446,7 @@ jobs:
       - name: Upload user desktop ISO
         if: success()
         continue-on-error: true   # ~6 GB; too big for a GitHub Release asset (2 GiB limit)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: devos-desktop-iso
           path: |
@@ -542,7 +542,7 @@ jobs:
         run: sudo chown -R "$USER" image/out 2>/dev/null || true
       - name: Save serial artifact
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: upgrade-serial-log
           path: image/out/upgrade-serial.log

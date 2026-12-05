@@ -10,7 +10,8 @@
     set -e
     ufw --force default deny incoming
     ufw --force default allow outgoing
-    ufw allow OpenSSH
+    # Desktops ship no SSH server (no OpenSSH ufw profile): open the port only when sshd exists.
+    if ufw app info OpenSSH >/dev/null 2>&1; then ufw allow OpenSSH; fi
     ufw --force enable
     ufw status verbose
   args: { executable: /bin/bash }
@@ -43,6 +44,10 @@
   ansible.builtin.command: sysctl --system
   changed_when: false
   when: devos_sysctl.changed
+
+- name: SSH drop-in directory (absent on desktops without an SSH server)
+  become: true
+  ansible.builtin.file: { path: /etc/ssh/sshd_config.d, state: directory, mode: "0755" }
 
 - name: SSH hardening drop-in (no root login, key-only auth)
   become: true

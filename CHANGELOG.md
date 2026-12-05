@@ -17,6 +17,14 @@ planning/audit work, not shipped software.
 
 ### [Unreleased] — Phase 0
 
+#### 2026-12-05 — Corrections
+- **CVE scans before commit 186b113 were hollow**, including the `trivy-vuln.txt` attached to
+  v0.1.0-alpha6: Trivy did not recognise the OS and checked no packages. A correct re-scan of
+  the alpha6 SBOM found 0 fixable CRITICAL CVEs. Builds now fail if a scan detects no OS packages.
+- `locks/core.lock.json`: all 5 apt pins were superseded by Ubuntu security updates; bumped to
+  the current resolute-security versions (installs had been falling back to latest).
+- Hardening now works on desktops without an SSH server (firewall was not being enabled).
+
 #### 2026-12-05 — Desktop ISO for everyday users
 - New graphical **Desktop installer** (`image/build-desktop-iso.sh`): official Ubuntu 26.04
   Desktop ISO + `/autoinstall.yaml` — Try mode, Wi-Fi, install alongside Windows, optional

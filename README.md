@@ -64,7 +64,7 @@ boot — is documented in [`docs/build-and-release.md`](docs/build-and-release.m
 | Guided installer ISO: asks for account, disk and optional encryption — no built-in passwords | Trademark clearance (`DevOS` is a provisional name) |
 | Secure Boot, LUKS unlock at boot, install → reboot → login, OS upgrade (QEMU/OVMF) | Human accessibility / audio / printing QA |
 | Hardening defaults: firewall, sysctl, SSH key-only, auditd, telemetry off, daily security updates | A second maintainer |
-| Signed releases (Sigstore/cosign), SLSA provenance, SBOM, CVE + license scans | Testing the guided (interactive) install end-to-end — CI can't click through it |
+| Signed releases (Sigstore/cosign), SLSA provenance, SBOM, CVE + license scans (CVE scans real since 2026-12-05; earlier ones checked no packages) | Testing the guided (interactive) install end-to-end — CI can't click through it |
 | Weekly automated security watch (opens an issue when a release needs rebuilding) | |
 
 The production roadmap is in [`docs/production-path.md`](docs/production-path.md).

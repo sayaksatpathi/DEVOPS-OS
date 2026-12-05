@@ -14,7 +14,7 @@
     {
       "name": "git",
       "source": "apt",
-      "version": "1:2.53.0-1ubuntu1",
+      "version": "1:2.53.0-1ubuntu1.2",
       "verification": {
         "method": "dpkg-installed",
         "result": "resolved-from-running-system"
@@ -23,7 +23,7 @@
     {
       "name": "openssh-client",
       "source": "apt",
-      "version": "1:10.2p1-2ubuntu3.6",
+      "version": "1:10.2p1-2ubuntu3.8",
       "verification": {
         "method": "dpkg-installed",
         "result": "resolved-from-running-system"
@@ -32,7 +32,7 @@
     {
       "name": "curl",
       "source": "apt",
-      "version": "8.18.0-1ubuntu2.7",
+      "version": "8.18.0-1ubuntu2.8",
       "verification": {
         "method": "dpkg-installed",
         "result": "resolved-from-running-system"
@@ -41,7 +41,7 @@
     {
       "name": "jq",
       "source": "apt",
-      "version": "1.8.1-4ubuntu2",
+      "version": "1.8.1-4ubuntu2.1",
       "verification": {
         "method": "dpkg-installed",
         "result": "resolved-from-running-system"
@@ -50,7 +50,7 @@
     {
       "name": "ca-certificates",
       "source": "apt",
-      "version": "20260601~26.04.1",
+      "version": "20261130ubuntu0.26.04.1",
       "verification": {
         "method": "dpkg-installed",
         "result": "resolved-from-running-system"

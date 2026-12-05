@@ -11,7 +11,7 @@ Status: `done` · `automatable-wip` · `artifact-done-human-needed` · `blocked-
 3. **FDE unlock-at-boot** — `done` ✅ — encrypted install + serial passphrase injection + cryptsetup unlock + boot-to-login, verified green (FDE UNLOCK PASSED).
 
 ## Supply chain
-4. **CVE scan** — `done` — SBOM attached; Trivy version fixed (attaches on release).
+4. **CVE scan** — `done` — SBOM attached; Trivy version fixed (attaches on release). Scans before commit 186b113 (incl. the `trivy-vuln.txt` attached to v0.1.0-alpha6) were hollow: Trivy did not recognise the OS and checked no packages. Re-scanning the alpha6 SBOM correctly on 2026-12-05 found 0 fixable CRITICAL CVEs; builds now fail on an empty scan.
 5. **Per-package license inventory** — `artifact-done-human-needed` — auto-generate license list from the image; human sign-off remains.
 
 ## Structural / governance (code makes ready; human executes)

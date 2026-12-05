@@ -13,7 +13,7 @@ mitigation is implemented yet. Last updated 2026-10-22 (WU-0.3).
 - **Asset:** the built image and installed systems. **Attacker:** a poisoned apt mirror or a tampered binary download.
 - **Mitigation:** apt signature chain (inherited); base image checksum + **GPG** verified; binary tools gated by `verify.py` (signature/attestation + checksum, **TOFU refused**) and `get_url` re-checks the checksum.
 - **Evidence:** CI build log shows "SHA256SUMS GPG signature: OK"; `test_verify.py`, `test_binary.py`, `test_failure_injection.py`.
-- **Residual:** no per-package SBOM/CVE scan of the shipped image yet (gap #10); binary signature *chain* (GPG/cosign of SHA256SUMS) is pinned-by-checksum, not re-verified at install.
+- **Residual:** per-package SBOM + Trivy CVE scan run on every image build and weekly on the newest release (real since 2026-12-05; earlier scans checked no packages); binary signature *chain* (GPG/cosign of SHA256SUMS) is pinned-by-checksum, not re-verified at install.
 
 ## T2 — Tampered profile manifests, lockfiles, Ansible roles
 - **Asset:** privileged provisioning (profiles drive apt/become). **Attacker:** a malicious PR or edited profile.

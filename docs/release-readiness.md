@@ -19,6 +19,7 @@ Engineering gates: **DONE**. The remaining Beta gates are human/hardware.
 - [x] OS upgrade applied + rebooted verified — green (DEVOS_UPGRADE_OK)
 - [x] FDE: encrypted install + unlock verified — green (FDE UNLOCK PASSED, v0.1.0-alpha6 cycle)
 - [x] CVE scan runs and attaches (`trivy-vuln.txt`) — **triage of findings is a human step** (do before Beta)
+  - Note: Scans before commit 186b113 (incl. the `trivy-vuln.txt` attached to v0.1.0-alpha6) were hollow: Trivy did not recognise the OS and checked no packages. Re-scanning the alpha6 SBOM correctly on 2026-12-05 found 0 fixable CRITICAL CVEs; builds now fail on an empty scan.
 - [ ] Per-package license review **signed off** (inventory done: `license-inventory.tsv`; sign-off is human)
 - [ ] Real-hardware smoke test on **≥2 physical machines** (gap #6) — **needs hardware**
 - [ ] ≥2 active maintainers (gap #9) — **needs people**
